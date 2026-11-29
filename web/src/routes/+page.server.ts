@@ -1,24 +1,29 @@
-import { API_URL } from '$app/env/private';
-import type { HealthResponse } from '@hledger-web/contracts';
+import type { TransactionsPage } from '@hledger-web/contracts';
+import { datePresetRange } from '$lib/dates';
+import { serverApi } from '$lib/api/server';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch }) => {
+	const api = serverApi(fetch);
+	const now = new Date();
 	try {
-		const response = await fetch(`${API_URL}/health`, {
-			signal: AbortSignal.timeout(3_000)
-		});
-
-		if (!response.ok) {
-			throw new Error(`API returned HTTP ${response.status}`);
-		}
-
-		const health = (await response.json()) as HealthResponse;
-		return { apiUrl: API_URL, health, error: null };
+		const recent = await api.listTransactions({ limit: 8, sort: 'date_desc' });
+		return {
+			recent,
+			quick: {
+				thisMonth: datePresetRange('this-month', now),
+				last30: datePresetRange('last30', now)
+			},
+			error: null
+		};
 	} catch (error) {
 		return {
-			apiUrl: API_URL,
-			health: null,
-			error: error instanceof Error ? error.message : 'API is unavailable'
+			recent: null as TransactionsPage | null,
+			quick: {
+				thisMonth: datePresetRange('this-month', now),
+				last30: datePresetRange('last30', now)
+			},
+			error: error instanceof Error ? error.message : 'Recent transactions could not be loaded'
 		};
 	}
 };

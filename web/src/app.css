@@ -7,17 +7,61 @@
 }
 
 :root {
+	color-scheme: light;
+	--color-bg: #f7f5ef;
+	--color-panel: #fffdf8;
+	--color-panel-raised: #f1ede3;
+	--color-panel-hover: #f5f0e4;
+	--color-line: #d9d3c4;
+	--color-line-strong: #bdb5a3;
+	--color-text: #1c1c1a;
+	--color-muted: #5d5a52;
+	--color-subtle: #6b675e;
+	--color-accent: #8a5300;
+	--color-accent-soft: #f3e2c2;
+	--color-accent-contrast: #fff8ec;
+	--color-positive: #0b6b4f;
+	--color-positive-soft: #d8f2e7;
+	--color-negative: #1d4ed8;
+	--color-negative-soft: #dde7ff;
+	--color-warning: #8a4b00;
+	--color-warning-soft: #f8e7c8;
+	--color-danger: #b42318;
+	--color-danger-soft: #fde4e1;
+	--color-danger-contrast: #ffffff;
+	--color-focus: #1d4ed8;
+	--color-selection: rgba(138, 83, 0, 0.18);
+	--color-glow: rgba(138, 83, 0, 0.09);
+	--shadow-panel: 0 18px 50px -30px rgba(28, 28, 26, 0.45);
+}
+
+[data-theme='dark'] {
 	color-scheme: dark;
 	--color-bg: #0a0c0f;
 	--color-panel: #11151b;
-	--color-panel-raised: #171c24;
-	--color-line: #252c37;
-	--color-text: #e8edf4;
-	--color-muted: #8d99ab;
-	--color-accent: #e3a94b;
-	--color-positive: #42d392;
-	--color-negative: #f06a6a;
-	--color-warning: #e3a94b;
+	--color-panel-raised: #171d25;
+	--color-panel-hover: #1c242e;
+	--color-line: #28313d;
+	--color-line-strong: #3b4757;
+	--color-text: #e9eef5;
+	--color-muted: #a7b1c0;
+	--color-subtle: #909bab;
+	--color-accent: #f2b95f;
+	--color-accent-soft: #33280f;
+	--color-accent-contrast: #1a1205;
+	--color-positive: #56d6a8;
+	--color-positive-soft: #12362b;
+	--color-negative: #8ab4ff;
+	--color-negative-soft: #16243e;
+	--color-warning: #f2b95f;
+	--color-warning-soft: #34270f;
+	--color-danger: #ff8f86;
+	--color-danger-soft: #3a1715;
+	--color-danger-contrast: #2b0b09;
+	--color-focus: #f2b95f;
+	--color-selection: rgba(242, 185, 95, 0.25);
+	--color-glow: rgba(242, 185, 95, 0.08);
+	--shadow-panel: 0 24px 60px -34px rgba(0, 0, 0, 0.85);
 }
 
 html,
@@ -28,14 +72,16 @@ body {
 body {
 	margin: 0;
 	background:
-		radial-gradient(circle at 20% -10%, rgba(227, 169, 75, 0.1), transparent 32rem), var(--color-bg);
+		radial-gradient(circle at 18% -12%, var(--color-glow), transparent 34rem), var(--color-bg);
 	color: var(--color-text);
 	font-family: var(--font-sans);
+	font-size: 15px;
 	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
 }
 
 ::selection {
-	background: rgba(227, 169, 75, 0.28);
+	background: var(--color-selection);
 }
 
 a {
@@ -43,10 +89,67 @@ a {
 }
 
 button,
-a {
+a,
+input,
+select,
+textarea,
+summary,
+[tabindex] {
 	-webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+	border-radius: 4px;
 }
 
 .tabular {
 	font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+	position: absolute;
+	left: 1rem;
+	top: -4rem;
+	z-index: 100;
+	border-radius: 0.5rem;
+	background: var(--color-accent);
+	padding: 0.6rem 1rem;
+	color: var(--color-accent-contrast);
+	font-weight: 600;
+	transition: top 120ms ease-out;
+}
+
+.skip-link:focus {
+	top: 1rem;
+}
+
+mark {
+	background: var(--color-accent-soft);
+	color: var(--color-text);
+	border-radius: 2px;
+	padding: 0 1px;
+}
+
+.txn-row-active {
+	outline: 2px solid var(--color-focus);
+	outline-offset: -2px;
+	background: var(--color-panel-hover);
+}
+
+.scrollbar-thin {
+	scrollbar-width: thin;
+	scrollbar-color: var(--color-line-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

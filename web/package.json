@@ -17,13 +17,19 @@
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"test": "vitest run",
-		"test:watch": "vitest"
+		"test:watch": "vitest",
+		"format:check": "prettier --check .",
+		"test:e2e": "playwright test",
+		"test:e2e:ui": "playwright test --ui",
+		"bench:ui": "node scripts/bench-ui.mjs"
 	},
 	"dependencies": {
-		"@hledger-web/contracts": "workspace:*"
+		"@hledger-web/contracts": "workspace:*",
+		"lucide-svelte": "^1.0.1"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-node": "^6.0.6",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",

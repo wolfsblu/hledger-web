@@ -4,6 +4,24 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// Apply the persisted theme before first paint. This is the only place
+			// that reads localStorage before the app hydrates; components read it
+			// inside effects so SSR markup stays stable.
+			(function () {
+				try {
+					var choice = localStorage.getItem('hledger-web-theme') || 'system';
+					var dark =
+						choice === 'dark' ||
+						(choice === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+					document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+					document.documentElement.dataset.themeChoice = choice;
+				} catch (error) {
+					document.documentElement.dataset.theme = 'light';
+					document.documentElement.dataset.themeChoice = 'system';
+				}
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
