@@ -27,7 +27,7 @@ test('loads transactions and shows a real total', async ({ page }) => {
 	await expect(page.getByText('Showing 200 of 240')).toBeVisible();
 	await page.getByTestId('load-more').click();
 	await expect(page.getByText('Showing 240 of 240')).toBeVisible();
-	await expect(page.getByText('End of results')).toBeVisible();
+	await expect(page.getByTestId('load-more')).toHaveCount(0);
 });
 
 test('responsive headers and toolbar controls stay aligned', async ({ page }) => {
@@ -67,6 +67,64 @@ test('responsive headers and toolbar controls stay aligned', async ({ page }) =>
 	await expect(page.locator('[data-testid^="transaction-row-"]').first()).toContainText(
 		'Book shop #240'
 	);
+
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await open(page, '/transactions');
+	await expect(page.getByTestId('open-filters')).toBeHidden();
+	await expect(page.locator('aside[aria-label="Filters"]')).toBeVisible();
+	await expect(page.getByTestId('filter-clear')).toBeVisible();
+	await expect(page.getByRole('columnheader', { name: 'Source' })).toBeVisible();
+
+	const panel = (await page.locator('aside[aria-label="Filters"]').boundingBox())!;
+	const table = (await page.getByTestId('transaction-table').boundingBox())!;
+	expect(Math.abs(panel.y + panel.height - (table.y + table.height))).toBeLessThan(1.5);
+});
+
+test('filter chips do not move the table', async ({ page }) => {
+	await open(page, '/transactions');
+	const tableBefore = (await page.getByTestId('transaction-table').boundingBox())!;
+
+	await open(page, '/transactions?from=2026-10-01&to=2026-10-31');
+	await expect(page.getByTestId('filter-chips')).toContainText('2026-10-01');
+	const tableAfter = (await page.getByTestId('transaction-table').boundingBox())!;
+
+	expect(Math.abs(tableAfter.y - tableBefore.y)).toBeLessThan(1);
+});
+
+test('filter dialog footer sits at the panel bottom without an Apply button', async ({ page }) => {
+	for (const viewport of [
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 }
+	]) {
+		await page.setViewportSize(viewport);
+		await open(page, '/transactions');
+		await page.getByTestId('open-filters').click();
+
+		const dialog = page.getByRole('dialog', { name: 'Filters' });
+		const clear = dialog.getByTestId('filter-clear');
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByTestId('filter-apply')).toHaveCount(0);
+
+		const dialogBox = (await dialog.boundingBox())!;
+		const clearBox = (await clear.boundingBox())!;
+
+		expect(clearBox.y + clearBox.height).toBeLessThanOrEqual(dialogBox.y + dialogBox.height);
+		expect(dialogBox.y + dialogBox.height - (clearBox.y + clearBox.height)).toBeLessThan(24);
+
+		await page.keyboard.press('Escape');
+	}
+});
+
+test('account tree can collapse and expand every group', async ({ page }) => {
+	await open(page, '/transactions');
+	await page.getByTestId('open-filters').click();
+	const dialog = page.getByRole('dialog', { name: 'Filters' });
+
+	await expect(dialog.getByRole('button', { name: 'checking' })).toBeVisible();
+	await dialog.getByTestId('collapse-all-accounts').click();
+	await expect(dialog.getByRole('button', { name: 'checking' })).toBeHidden();
+	await dialog.getByTestId('expand-all-accounts').click();
+	await expect(dialog.getByRole('button', { name: 'checking' })).toBeVisible();
 });
 
 test('searches, filters, and clears through URL state', async ({ page, request }) => {
@@ -80,8 +138,8 @@ test('searches, filters, and clears through URL state', async ({ page, request }
 	await expect(page.getByTestId('filter-chips')).toContainText('coffee');
 
 	await page.getByTestId('open-filters').click();
-	await page.getByLabel('Status').selectOption('pending');
-	await page.getByRole('button', { name: 'Apply filters' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Filters' });
+	await dialog.getByLabel('Status').selectOption('pending');
 
 	await expect(page).toHaveURL(/status=pending/);
 	await expect(page.getByTestId('filter-chips')).toContainText('pending');
@@ -92,11 +150,10 @@ test('searches, filters, and clears through URL state', async ({ page, request }
 	).json();
 	await expect(page.getByTestId('result-total')).toHaveText(String(expected.total));
 
-	await page.getByTestId('open-filters').click();
-	await page.getByLabel('Find an account').fill('expenses:food:coffee');
-	await page.getByRole('button', { name: 'expenses:food:coffee', exact: true }).click();
-	await page.getByRole('button', { name: 'Apply filters' }).click();
+	await dialog.getByLabel('Find account').fill('expenses:food:coffee');
+	await dialog.getByRole('button', { name: 'expenses:food:coffee', exact: true }).click();
 	await expect(page.getByTestId('filter-chips')).toContainText('expenses:food:coffee');
+	await page.keyboard.press('Escape');
 
 	await page.getByRole('button', { name: 'Remove Search filter' }).click();
 	await expect(page).not.toHaveURL(/q=coffee/);
@@ -114,6 +171,7 @@ test('deep links and back/forward keep every filter', async ({ page }) => {
 	await expect(page.getByTestId('filter-chips')).toContainText('coffee');
 	await expect(page.getByTestId('filter-chips')).toContainText('cleared');
 	await expect(page.getByTestId('filter-chips')).toContainText('2026-10-01 → 2026-11-30');
+	await expect(page.getByTestId('date-range-button')).toContainText('Oct 1, 2026 – Nov 30, 2026');
 
 	await page.reload();
 	await waitHydrated(page);

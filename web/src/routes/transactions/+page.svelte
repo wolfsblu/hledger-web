@@ -37,6 +37,7 @@
 	let loadError = $state('');
 	let search = $state(untrack(() => data.filters.q ?? ''));
 	let filterOpen = $state(false);
+	let tableHeight = $state(0);
 	const initialSelectedId = untrack(() => data.selected?.id ?? appPage.url.searchParams.get('txn'));
 	let activeId = $state<string | null>(initialSelectedId);
 	let selectedId = $state<string | null>(initialSelectedId);
@@ -61,6 +62,7 @@
 	});
 
 	const chips = $derived(filterChips(data.filters));
+	const filterCount = $derived(chips.length);
 	const filtering = $derived(navigating.to?.route.id === '/transactions');
 	const tableKey = $derived(`${data.filtersKey}|${data.page?.generation ?? 0}`);
 	const selected = $derived.by<Transaction | null>(() => {
@@ -104,6 +106,17 @@
 				searchTimer = null;
 			}
 		}
+	});
+
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const media = window.matchMedia('(min-width: 1536px)');
+		const sync = () => {
+			if (media.matches) filterOpen = false;
+		};
+		sync();
+		media.addEventListener('change', sync);
+		return () => media.removeEventListener('change', sync);
 	});
 
 	$effect(() => {
@@ -326,7 +339,7 @@
 				type="search"
 				value={search}
 				oninput={onSearchInput}
-				placeholder="Search description, payee, account, or q: syntax…"
+				placeholder="Search transactions…"
 				class="h-10 w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] pl-9 pr-16 text-sm text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
 				autocomplete="off"
 				data-testid="search-input"
@@ -352,17 +365,17 @@
 		<div class="flex flex-wrap items-center gap-2">
 			<button
 				type="button"
-				class="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+				class="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)] 2xl:hidden"
 				onclick={() => (filterOpen = true)}
 				data-testid="open-filters"
 			>
 				<Filter class="size-3.5" aria-hidden="true" />
 				Filters
-				{#if chips.length > 0}
+				{#if filterCount > 0}
 					<span
 						class="rounded-full bg-[var(--color-accent)] px-1.5 text-[10px] text-[var(--color-accent-contrast)]"
 					>
-						{chips.length}
+						{filterCount}
 					</span>
 				{/if}
 			</button>
@@ -395,10 +408,10 @@
 		</div>
 	</div>
 
-	<FilterChips {chips} onremove={(chip) => applyFilters(chip.patch)} onclear={clearAll} />
-
-	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--color-muted)]">
-		<span aria-live="polite">
+	<div
+		class="flex min-h-7 items-center gap-3 overflow-hidden text-[11px] text-[var(--color-muted)]"
+	>
+		<span class="shrink-0" aria-live="polite">
 			{#if data.page}
 				<strong class="font-semibold text-[var(--color-text)]" data-testid="result-total">
 					{data.page.total.toLocaleString('en-US')}
@@ -409,111 +422,115 @@
 				Transaction list unavailable
 			{/if}
 		</span>
+		<div class="min-w-0 flex-1">
+			<FilterChips {chips} onremove={(chip) => applyFilters(chip.patch)} onclear={clearAll} />
+		</div>
 		{#if filtering}
-			<span class="inline-flex items-center gap-1 text-[var(--color-accent)]" aria-live="polite">
+			<span
+				class="inline-flex shrink-0 items-center gap-1 text-[var(--color-accent)]"
+				aria-live="polite"
+			>
 				<span class="size-1.5 animate-pulse rounded-full bg-current"></span>
 				Updating…
 			</span>
 		{/if}
 	</div>
 
-	{#if data.error}
-		<ErrorPanel
-			title="The transaction list could not be loaded"
-			message={data.error.message}
-			status={data.error.status}
-			onretry={() => void invalidateAll()}
-		>
-			{#snippet actions()}
-				{#if hasActiveFilters(data.filters)}
-					<button
-						type="button"
-						class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
-						onclick={clearAll}
-					>
-						Clear filters
-					</button>
-				{/if}
-				<a
-					href={resolve('/transactions')}
-					class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
-				>
-					Open unfiltered list
-				</a>
-			{/snippet}
-		</ErrorPanel>
-	{:else if !data.page}
-		<div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)]">
-			<LoadingSkeleton rows={8} />
-		</div>
-	{:else if items.length === 0}
-		<EmptyState
-			title={hasActiveFilters(data.filters)
-				? 'No transactions match these filters'
-				: 'The journal is empty'}
-			description={hasActiveFilters(data.filters)
-				? 'Try a broader date range, remove an account filter, or clear the search. Filters live in the URL, so you can also go back.'
-				: 'Add transactions to the journal, then the sync will index them here automatically.'}
-		>
-			{#snippet actions()}
-				{#if hasActiveFilters(data.filters)}
-					<button
-						type="button"
-						class="rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent-contrast)]"
-						onclick={clearAll}
-					>
-						Clear all filters
-					</button>
-				{/if}
-				<a
-					href={resolve('/accounts')}
-					class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
-				>
-					Browse accounts
-				</a>
-			{/snippet}
-		</EmptyState>
-	{:else}
-		<div aria-busy={filtering}>
-			<TransactionTable
-				{items}
-				total={data.page.total}
-				sort={sortValue}
-				{activeId}
-				resetKey={tableKey}
-				onopen={openTransaction}
-				onactive={(id) => (activeId = id)}
-			/>
-		</div>
+	<div class="flex items-start gap-5">
+		<FilterSheet
+			variant="inline"
+			open={filterOpen}
+			filters={data.filters}
+			accounts={data.accounts}
+			commodities={data.meta.commodities}
+			desktopHeight={tableHeight}
+			onapply={(patch) => applyFilters(patch)}
+			onclear={clearAll}
+			onclose={() => (filterOpen = false)}
+		/>
 
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<p class="text-[11px] text-[var(--color-muted)]">
-				Loaded {items.length.toLocaleString('en-US')} of
-				{data.page.total.toLocaleString('en-US')}.
-			</p>
-			<div class="flex items-center gap-2">
-				{#if loadState === 'error'}
-					<span class="text-xs text-[var(--color-danger)]" role="alert">{loadError}</span>
-				{/if}
-				{#if nextCursor}
-					<button
-						type="button"
-						class="inline-flex items-center gap-2 rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-panel)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)] disabled:opacity-50"
-						disabled={loadState === 'loading' || filtering}
-						onclick={loadMore}
-						data-testid="load-more"
-					>
-						{loadState === 'loading' ? 'Loading…' : 'Load more'}
-					</button>
-				{:else}
-					<span class="text-[11px] text-[var(--color-subtle)]">End of results</span>
-				{/if}
-			</div>
+		<div class="min-w-0 flex-1">
+			{#if data.error}
+				<ErrorPanel
+					title="The transaction list could not be loaded"
+					message={data.error.message}
+					status={data.error.status}
+					onretry={() => void invalidateAll()}
+				>
+					{#snippet actions()}
+						{#if hasActiveFilters(data.filters)}
+							<button
+								type="button"
+								class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
+								onclick={clearAll}
+							>
+								Clear filters
+							</button>
+						{/if}
+						<a
+							href={resolve('/transactions')}
+							class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
+						>
+							Open unfiltered list
+						</a>
+					{/snippet}
+				</ErrorPanel>
+			{:else if !data.page}
+				<div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)]">
+					<LoadingSkeleton rows={8} />
+				</div>
+			{:else if items.length === 0}
+				<EmptyState
+					title={hasActiveFilters(data.filters)
+						? 'No transactions match these filters'
+						: 'The journal is empty'}
+					description={hasActiveFilters(data.filters)
+						? 'Try a broader date range, remove an account filter, or clear the search. Filters live in the URL, so you can also go back.'
+						: 'Add transactions to the journal, then the sync will index them here automatically.'}
+				>
+					{#snippet actions()}
+						{#if hasActiveFilters(data.filters)}
+							<button
+								type="button"
+								class="rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent-contrast)]"
+								onclick={clearAll}
+							>
+								Clear all filters
+							</button>
+						{/if}
+						<a
+							href={resolve('/accounts')}
+							class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
+						>
+							Browse accounts
+						</a>
+					{/snippet}
+				</EmptyState>
+			{:else}
+				<div aria-busy={filtering}>
+					<TransactionTable
+						{items}
+						total={data.page.total}
+						sort={sortValue}
+						{activeId}
+						resetKey={tableKey}
+						onopen={openTransaction}
+						onactive={(id) => (activeId = id)}
+						onheight={(height) => (tableHeight = height)}
+						hasMore={Boolean(nextCursor)}
+						loadingMore={loadState === 'loading'}
+						loadMoreError={loadState === 'error' ? loadError : ''}
+						{filtering}
+						onloadmore={loadMore}
+					/>
+				</div>
+			{/if}
 		</div>
-	{/if}
+	</div>
 </div>
 
 <FilterSheet
+	variant="drawer"
 	open={filterOpen}
 	filters={data.filters}
 	accounts={data.accounts}

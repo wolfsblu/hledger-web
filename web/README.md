@@ -18,7 +18,9 @@ Production uses `adapter-node`; Caddy routes `/api/*` to the API and everything 
   `maxAmount`, `commodity`, `sort`, `cursor`), debounced search with structured highlights,
   account-tree/status/amount/commodity filters, filter chips, saved views, detail drawer, deep
   links, copy link, loading/empty/error states, and keyboard shortcuts (`j`/`k`, Enter, Esc, `/`,
-  `g d`/`g t`, `?`).
+  `g d`/`g t`, `?`). At `2xl` and above the filter form is a persistent left rail whose bottom
+  matches the transaction table; below that it opens as a left drawer. Filters apply immediately as
+  they change, and chips live in a reserved single-line strip so the table never jumps.
 - Saved views are read from and written to `/api/v1/saved-views`; mutations call `invalidateAll()`
   so the layout's saved-view list stays authoritative across refresh and journal resyncs.
 - `journal:updated` SSE events refresh the current URL with `invalidateAll()`; filters and the

@@ -2,6 +2,7 @@
 	import type { Transaction } from '@hledger-web/contracts';
 	import { Check, Copy, FileText, Hash, Paperclip, X } from 'lucide-svelte';
 	import { formatDate } from '$lib/dates';
+	import { lockBodyScroll } from '$lib/scroll-lock';
 	import { postingAmountLabel, primaryAmount } from '$lib/money';
 	import AmountText from './AmountText.svelte';
 	import LoadingSkeleton from './LoadingSkeleton.svelte';
@@ -32,8 +33,7 @@
 	$effect(() => {
 		if (!open || typeof document === 'undefined') return;
 		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-		const bodyOverflow = document.body.style.overflow;
-		document.body.style.overflow = 'hidden';
+		const unlock = lockBodyScroll();
 		const focusableSelector =
 			'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 		const onKey = (event: KeyboardEvent) => {
@@ -62,7 +62,7 @@
 		return () => {
 			window.clearTimeout(timer);
 			document.removeEventListener('keydown', onKey);
-			document.body.style.overflow = bodyOverflow;
+			unlock();
 			if (previous?.isConnected) previous.focus();
 		};
 	});

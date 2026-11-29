@@ -13,13 +13,13 @@
 
 {#if chips.length > 0}
 	<div
-		class="flex flex-wrap items-center gap-1.5"
+		class="flex min-h-6 flex-nowrap items-center gap-1.5 overflow-x-auto"
 		aria-label="Active filters"
 		data-testid="filter-chips"
 	>
 		{#each chips as chip (chip.id)}
 			<span
-				class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-line-strong)] bg-[var(--color-panel)] py-0.5 pl-2.5 pr-1 text-[11px]"
+				class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-line-strong)] bg-[var(--color-panel)] py-0.5 pl-2.5 pr-1 text-[11px]"
 			>
 				<span class="font-semibold text-[var(--color-muted)]">{chip.label}</span>
 				{#if chip.value}
@@ -39,7 +39,7 @@
 		{/each}
 		<button
 			type="button"
-			class="rounded-full px-2 py-0.5 text-[11px] font-semibold text-[var(--color-accent)] hover:underline"
+			class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[var(--color-accent)] hover:underline"
 			onclick={onclear}
 		>
 			Clear all

@@ -15,9 +15,29 @@
 		resetKey: string;
 		onopen: (transaction: Transaction) => void;
 		onactive: (id: string) => void;
+		onheight?: (height: number) => void;
+		hasMore?: boolean;
+		loadingMore?: boolean;
+		loadMoreError?: string;
+		filtering?: boolean;
+		onloadmore?: () => void;
 	}
 
-	let { items, total, sort, activeId, resetKey, onopen, onactive }: Props = $props();
+	let {
+		items,
+		total,
+		sort,
+		activeId,
+		resetKey,
+		onopen,
+		onactive,
+		onheight,
+		hasMore = false,
+		loadingMore = false,
+		loadMoreError = '',
+		filtering = false,
+		onloadmore
+	}: Props = $props();
 
 	type Row =
 		| { kind: 'header'; key: string; date: string; count: number }
@@ -36,6 +56,7 @@
 	const TABLE_GRID =
 		'grid-cols-[minmax(0,1fr)_7rem] sm:grid-cols-[6.5rem_5rem_minmax(0,1fr)_8.5rem] lg:grid-cols-[6.5rem_5rem_minmax(0,1fr)_10rem_8.5rem] xl:grid-cols-[7.5rem_6rem_minmax(0,1fr)_13rem_9rem_5rem]';
 
+	let root = $state<HTMLDivElement | null>(null);
 	let container = $state<HTMLDivElement | null>(null);
 	let scrollTop = $state(0);
 	let viewportHeight = $state(600);
@@ -107,6 +128,15 @@
 	});
 
 	$effect(() => {
+		if (!root || typeof ResizeObserver === 'undefined') return;
+		const report = () => onheight?.(root!.getBoundingClientRect().height);
+		report();
+		const observer = new ResizeObserver(report);
+		observer.observe(root);
+		return () => observer.disconnect();
+	});
+
+	$effect(() => {
 		mounted = true;
 		const element = container;
 		if (!element || typeof ResizeObserver === 'undefined') return;
@@ -169,7 +199,11 @@
 	}
 </script>
 
-<div class="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)]">
+<div
+	bind:this={root}
+	class="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)]"
+	data-testid="transaction-table"
+>
 	<div
 		class="hidden border-b border-[var(--color-line)] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-subtle)] sm:grid sm:gap-3 {TABLE_GRID}"
 		role="row"
@@ -184,7 +218,7 @@
 
 	<div
 		bind:this={container}
-		class="scrollbar-thin relative h-[calc(100vh-20rem)] min-h-[22rem] overflow-y-auto"
+		class="scrollbar-thin relative h-[calc(100vh-22.7rem)] min-h-[22rem] overflow-y-auto sm:h-[calc(100vh-20rem)] xl:h-[calc(100vh-283px)]"
 		role="rowgroup"
 		data-testid="transaction-rows"
 	>
@@ -208,11 +242,29 @@
 	</div>
 
 	<div
-		class="flex items-center justify-between border-t border-[var(--color-line)] px-4 py-2 text-[11px] text-[var(--color-muted)]"
+		class="flex h-12 items-center justify-between gap-3 border-t border-[var(--color-line)] px-4 text-[11px] text-[var(--color-muted)]"
 		aria-live="polite"
 	>
-		<span>Showing {items.length.toLocaleString('en-US')} of {total.toLocaleString('en-US')}</span>
-		<span class="hidden sm:inline">j / k to move · Enter to open</span>
+		<span class="shrink-0">
+			Showing {items.length.toLocaleString('en-US')} of {total.toLocaleString('en-US')}
+		</span>
+		<div class="flex min-w-0 items-center justify-end gap-3">
+			{#if loadMoreError}
+				<span class="truncate text-[var(--color-danger)]" role="alert">{loadMoreError}</span>
+			{/if}
+			<span class="hidden lg:inline">j / k to move · Enter to open</span>
+			{#if hasMore}
+				<button
+					type="button"
+					class="inline-flex h-8 shrink-0 items-center rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-panel)] px-2.5 text-[11px] font-semibold text-[var(--color-text)] hover:bg-[var(--color-panel-raised)] disabled:opacity-50"
+					disabled={loadingMore || filtering}
+					onclick={() => onloadmore?.()}
+					data-testid="load-more"
+				>
+					{loadingMore ? 'Loading…' : 'Load more'}
+				</button>
+			{/if}
+		</div>
 	</div>
 </div>
 
