@@ -46,6 +46,10 @@
 		const active = variant === 'inline' || open;
 		if (!active) {
 			lastSyncKey = '';
+			if (amountTimer) {
+				clearTimeout(amountTimer);
+				amountTimer = null;
+			}
 			return;
 		}
 		if (syncKey === lastSyncKey) return;
