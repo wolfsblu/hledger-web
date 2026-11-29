@@ -82,7 +82,7 @@ describeDb('read API', () => {
 		journalFile = join(dir, 'main.ledger');
 		await writeFile(journalFile, JOURNAL, 'utf8');
 
-		repository = new JournalRepository(pool);
+		repository = new JournalRepository(pool, journalFile);
 		events = new JournalEvents();
 		const adapter = new HledgerAdapter({ bin: 'hledger', journalFile });
 		hledgerInfo = new HledgerInfo({ adapter });
@@ -136,6 +136,18 @@ describeDb('read API', () => {
 			counts: { transactions: 5, postings: 10 }
 		});
 		expect(body.hledgerVersion).toMatch(/^1\./);
+	});
+
+	it('reports the active journal generation, not stale journal_state rows', async () => {
+		await pool.query(
+			"insert into journal_state (path, generation) values ('/tmp/stale-journal', 999)"
+		);
+		try {
+			const body = await getTransactions(app, 'limit=1');
+			expect(body.generation).toBe(1);
+		} finally {
+			await pool.query("delete from journal_state where path = '/tmp/stale-journal'");
+		}
 	});
 
 	it('paginates with a stable cursor and returns postings', async () => {
@@ -235,9 +247,7 @@ describeDb('read API', () => {
 		expect(flat.statusCode).toBe(200);
 		const accounts = flat.json().items as Array<{ name: string; type: string }>;
 		expect(accounts.find((account) => account.name === 'expenses:food')?.type).toBe('Expense');
-		expect(accounts.find((account) => account.name === 'assets:bank:checking')?.type).toBe(
-			'Asset'
-		);
+		expect(accounts.find((account) => account.name === 'assets:bank:checking')?.type).toBe('Asset');
 
 		const tree = await app.inject({ method: 'GET', url: '/api/v1/accounts/tree' });
 		expect(tree.statusCode).toBe(200);

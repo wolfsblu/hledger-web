@@ -13,7 +13,11 @@ import type {
 } from '@hledger-web/contracts';
 import type { TagPair as JournalTagPair } from '@hledger-web/core';
 import type { JournalFileState } from './schema.js';
-import type { AccountIndexRow, PostingInsertRow, TransactionInsertRow } from '../journal/index-model.js';
+import type {
+	AccountIndexRow,
+	PostingInsertRow,
+	TransactionInsertRow
+} from '../journal/index-model.js';
 import type {
 	EnrichmentPostingUpdate,
 	EnrichmentTransactionUpdate
@@ -126,9 +130,11 @@ interface RawPosting {
 
 export class JournalRepository {
 	readonly #pool: Pool;
+	readonly #activeJournalPath: string | null;
 
-	constructor(pool: Pool) {
+	constructor(pool: Pool, activeJournalPath?: string) {
 		this.#pool = pool;
+		this.#activeJournalPath = activeJournalPath ?? null;
 	}
 
 	async getState(path: string): Promise<JournalStateSnapshot | null> {
@@ -162,6 +168,13 @@ export class JournalRepository {
 	}
 
 	async getGeneration(): Promise<number> {
+		if (this.#activeJournalPath) {
+			const result = await this.#pool.query<{ generation: string }>(
+				'select generation::text from journal_state where path = $1',
+				[this.#activeJournalPath]
+			);
+			return Number(result.rows[0]?.generation ?? 0);
+		}
 		const result = await this.#pool.query<{ generation: string }>(
 			'select coalesce(max(generation), 0)::text as generation from journal_state'
 		);
@@ -176,9 +189,7 @@ export class JournalRepository {
 			description: string;
 			previous_id: string | null;
 			import_batch_id: string | null;
-		}>(
-			'select id, fingerprint, date, description, previous_id, import_batch_id from transactions'
-		);
+		}>('select id, fingerprint, date, description, previous_id, import_batch_id from transactions');
 		return result.rows.map((row) => ({
 			id: row.id,
 			fingerprint: row.fingerprint,
@@ -286,14 +297,7 @@ export class JournalRepository {
 				last_error_line = excluded.last_error_line,
 				last_error_column = excluded.last_error_column,
 				duration_ms = excluded.duration_ms`,
-			[
-				input.path,
-				input.message,
-				input.file,
-				input.line,
-				input.column,
-				input.durationMs
-			]
+			[input.path, input.message, input.file, input.line, input.column, input.durationMs]
 		);
 	}
 
@@ -544,6 +548,22 @@ export class JournalRepository {
 	}
 
 	async getCounts(): Promise<JournalCounts> {
+		if (this.#activeJournalPath) {
+			const result = await this.#pool.query<JournalCounts>(
+				`select transaction_count as transactions,
+				        posting_count as postings,
+				        account_count as accounts,
+				        file_count as files
+				   from journal_state where path = $1`,
+				[this.#activeJournalPath]
+			);
+			return (result.rows[0] ?? {
+				transactions: 0,
+				postings: 0,
+				accounts: 0,
+				files: 0
+			}) as JournalCounts;
+		}
 		const result = await this.#pool.query<{
 			transactions: number;
 			postings: number;
@@ -557,9 +577,12 @@ export class JournalRepository {
 				coalesce(max(file_count), 0)::int as files
 			 from journal_state`
 		);
-		return (
-			result.rows[0] ?? { transactions: 0, postings: 0, accounts: 0, files: 0 }
-		) as JournalCounts;
+		return (result.rows[0] ?? {
+			transactions: 0,
+			postings: 0,
+			accounts: 0,
+			files: 0
+		}) as JournalCounts;
 	}
 }
 
@@ -779,10 +802,7 @@ class FilterBuilder {
 	}
 }
 
-async function insertTransactions(
-	client: PoolClient,
-	rows: TransactionInsertRow[]
-): Promise<void> {
+async function insertTransactions(client: PoolClient, rows: TransactionInsertRow[]): Promise<void> {
 	await copyRows(
 		client,
 		`COPY transactions (

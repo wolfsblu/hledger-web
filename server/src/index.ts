@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { resolve } from 'node:path';
 import pino from 'pino';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -15,14 +16,14 @@ const config = loadConfig();
 const logger = pino({ level: config.LOG_LEVEL });
 const { pool } = createDatabase(config.DATABASE_URL);
 
-const journalFile = config.HLEDGER_FILE || undefined;
+const journalFile = config.HLEDGER_FILE ? resolve(config.HLEDGER_FILE) : undefined;
 const hledger = new HledgerAdapter({
 	bin: config.HLEDGER_BIN,
 	journalFile,
 	timeoutMs: config.HLEDGER_TIMEOUT_MS
 });
 const hledgerInfo = new HledgerInfo({ adapter: hledger });
-const repository = new JournalRepository(pool);
+const repository = new JournalRepository(pool, journalFile);
 const events = new JournalEvents();
 
 const notifyListener =
