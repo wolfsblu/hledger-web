@@ -30,6 +30,45 @@ test('loads transactions and shows a real total', async ({ page }) => {
 	await expect(page.getByText('End of results')).toBeVisible();
 });
 
+test('responsive headers and toolbar controls stay aligned', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await open(page, '/transactions');
+
+	const toolbar = await Promise.all(
+		['search-input', 'open-filters', 'saved-views-button', 'sort-select'].map(async (id) => {
+			const box = await page.getByTestId(id).boundingBox();
+			expect(box, id).not.toBeNull();
+			return Math.round(box!.height);
+		})
+	);
+	expect(new Set(toolbar).size, `toolbar heights: ${toolbar.join(', ')}`).toBe(1);
+
+	for (const width of [1024, 768]) {
+		await page.setViewportSize({ width, height: 800 });
+		await open(page, '/transactions');
+		const boxes = await page.locator('[role="columnheader"]:visible').evaluateAll((headers) =>
+			headers.map((header) => {
+				const box = header.getBoundingClientRect();
+				return { text: header.textContent?.trim(), left: box.left, right: box.right };
+			})
+		);
+		expect(boxes.length).toBeGreaterThan(0);
+		for (let index = 1; index < boxes.length; index += 1) {
+			expect(
+				boxes[index]!.left,
+				`${boxes[index - 1]!.text} / ${boxes[index]!.text}`
+			).toBeGreaterThanOrEqual(boxes[index - 1]!.right - 1);
+		}
+	}
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await open(page, '/transactions');
+	await expect(page.locator('[role="columnheader"]:visible')).toHaveCount(0);
+	await expect(page.locator('[data-testid^="transaction-row-"]').first()).toContainText(
+		'Book shop #240'
+	);
+});
+
 test('searches, filters, and clears through URL state', async ({ page, request }) => {
 	await open(page, '/transactions');
 

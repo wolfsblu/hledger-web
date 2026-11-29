@@ -314,8 +314,8 @@
 </svelte:head>
 
 <div class="space-y-4">
-	<div class="flex flex-wrap items-center gap-2">
-		<div class="relative min-w-[14rem] flex-1">
+	<div class="flex flex-col gap-2 xl:flex-row xl:items-center">
+		<div class="relative min-w-0 flex-1">
 			<label for="txn-search" class="sr-only">Search transactions</label>
 			<Search
 				class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-muted)]"
@@ -327,7 +327,7 @@
 				value={search}
 				oninput={onSearchInput}
 				placeholder="Search description, payee, account, or q: syntax…"
-				class="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] py-2 pl-9 pr-16 text-sm text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
+				class="h-10 w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] pl-9 pr-16 text-sm text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
 				autocomplete="off"
 				data-testid="search-input"
 			/>
@@ -349,48 +349,50 @@
 			</kbd>
 		</div>
 
-		<button
-			type="button"
-			class="inline-flex items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 py-2 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
-			onclick={() => (filterOpen = true)}
-			data-testid="open-filters"
-		>
-			<Filter class="size-3.5" aria-hidden="true" />
-			Filters
-			{#if chips.length > 0}
-				<span
-					class="rounded-full bg-[var(--color-accent)] px-1.5 text-[10px] text-[var(--color-accent-contrast)]"
-				>
-					{chips.length}
-				</span>
-			{/if}
-		</button>
-
-		<SavedViewsMenu
-			views={data.savedViews}
-			{suggestedName}
-			onapply={applyView}
-			oncreate={createView}
-			onrename={renameView}
-			ondelete={deleteView}
-		/>
-
-		<label class="inline-flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
-			<span class="sr-only">Sort transactions</span>
-			<select
-				value={sortValue}
-				onchange={(event) =>
-					applyFilters({
-						sort: (event.currentTarget as HTMLSelectElement).value as Filters['sort']
-					})}
-				class="rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2 py-2 text-xs text-[var(--color-text)]"
-				data-testid="sort-select"
+		<div class="flex flex-wrap items-center gap-2">
+			<button
+				type="button"
+				class="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+				onclick={() => (filterOpen = true)}
+				data-testid="open-filters"
 			>
-				{#each SORT_OPTIONS as option (option.value)}
-					<option value={option.value}>{option.label}</option>
-				{/each}
-			</select>
-		</label>
+				<Filter class="size-3.5" aria-hidden="true" />
+				Filters
+				{#if chips.length > 0}
+					<span
+						class="rounded-full bg-[var(--color-accent)] px-1.5 text-[10px] text-[var(--color-accent-contrast)]"
+					>
+						{chips.length}
+					</span>
+				{/if}
+			</button>
+
+			<SavedViewsMenu
+				views={data.savedViews}
+				{suggestedName}
+				onapply={applyView}
+				oncreate={createView}
+				onrename={renameView}
+				ondelete={deleteView}
+			/>
+
+			<label class="inline-flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+				<span class="sr-only">Sort transactions</span>
+				<select
+					value={sortValue}
+					onchange={(event) =>
+						applyFilters({
+							sort: (event.currentTarget as HTMLSelectElement).value as Filters['sort']
+						})}
+					class="h-10 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2 text-xs text-[var(--color-text)]"
+					data-testid="sort-select"
+				>
+					{#each SORT_OPTIONS as option (option.value)}
+						<option value={option.value}>{option.label}</option>
+					{/each}
+				</select>
+			</label>
+		</div>
 	</div>
 
 	<FilterChips {chips} onremove={(chip) => applyFilters(chip.patch)} onclear={clearAll} />

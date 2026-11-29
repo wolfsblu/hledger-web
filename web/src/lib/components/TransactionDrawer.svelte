@@ -107,7 +107,7 @@
 					{#if transaction && oncopy}
 						<button
 							type="button"
-							class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] px-2 py-1.5 text-[11px] font-medium text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+							class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--color-line)] px-2.5 text-[11px] font-medium text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 							onclick={oncopy}
 							data-testid="copy-transaction-link"
 						>
@@ -123,7 +123,7 @@
 					<button
 						type="button"
 						data-autofocus
-						class="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+						class="grid size-9 place-items-center rounded-lg text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 						aria-label="Close transaction details"
 						onclick={onclose}
 					>

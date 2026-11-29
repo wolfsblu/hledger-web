@@ -41,7 +41,7 @@
 
 <a
 	href={resolve('/settings')}
-	class="inline-flex max-w-[15rem] items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 py-1.5 text-xs text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)]"
+	class="inline-flex h-9 max-w-[15rem] items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)]"
 	title={state.detail}
 	data-testid="sync-status"
 >

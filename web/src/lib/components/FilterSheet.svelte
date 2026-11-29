@@ -115,15 +115,6 @@
 			</div>
 		</section>
 
-		<section>
-			<h3 class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-subtle)]">
-				Account
-			</h3>
-			<div class="mt-2">
-				<AccountTreePicker nodes={accounts} value={account} onselect={(name) => (account = name)} />
-			</div>
-		</section>
-
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="block text-[11px] font-medium text-[var(--color-muted)]">
 				Status
@@ -180,11 +171,22 @@
 			</div>
 		</section>
 
+		<section>
+			<h3 class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-subtle)]">
+				Account
+			</h3>
+			<div class="mt-2">
+				<AccountTreePicker nodes={accounts} value={account} onselect={(name) => (account = name)} />
+			</div>
+		</section>
+
 		{#if amountError || rangeError}
 			<p class="text-xs text-[var(--color-danger)]" role="alert">{amountError || rangeError}</p>
 		{/if}
 
-		<div class="flex items-center justify-between gap-2 border-t border-[var(--color-line)] pt-4">
+		<div
+			class="sticky bottom-0 z-10 -mx-5 -mb-4 mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-line)] bg-[var(--color-panel)] px-5 py-3"
+		>
 			<button
 				type="button"
 				class="rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-text)]"

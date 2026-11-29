@@ -163,13 +163,13 @@
 				type="search"
 				bind:value={query}
 				placeholder="Find an account by name or type…"
-				class="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] py-2 pl-9 pr-3 text-sm text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
+				class="h-10 w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] pl-9 pr-3 text-sm text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
 				data-testid="account-search"
 			/>
 		</div>
 		<a
 			href={resolve('/transactions')}
-			class="rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 py-2 text-xs font-medium text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+			class="inline-flex h-10 items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 		>
 			All transactions
 		</a>
@@ -205,7 +205,7 @@
 				class="flex items-center justify-between border-b border-[var(--color-line)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-subtle)]"
 			>
 				<span>Account</span>
-				<span>Type · last seen</span>
+				<span class="hidden sm:block">Type · last seen</span>
 			</div>
 			{#if query.trim()}
 				{#if matches.length === 0}

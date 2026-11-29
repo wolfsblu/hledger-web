@@ -27,6 +27,15 @@
 	const ROW_HEIGHT = 64;
 	const OVERSCAN = 8;
 
+	/**
+	 * Two columns on phones (description + amount), four at `sm` (date/status/
+	 * description/amount), five at `lg` (postings appear), and the full six-column
+	 * desktop layout only at `xl`. Fixed columns at 1280px sum to less than the
+	 * available table width, so headings never overlap.
+	 */
+	const TABLE_GRID =
+		'grid-cols-[minmax(0,1fr)_7rem] sm:grid-cols-[6.5rem_5rem_minmax(0,1fr)_8.5rem] lg:grid-cols-[6.5rem_5rem_minmax(0,1fr)_10rem_8.5rem] xl:grid-cols-[7.5rem_6rem_minmax(0,1fr)_13rem_9rem_5rem]';
+
 	let container = $state<HTMLDivElement | null>(null);
 	let scrollTop = $state(0);
 	let viewportHeight = $state(600);
@@ -162,15 +171,15 @@
 
 <div class="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)]">
 	<div
-		class="hidden border-b border-[var(--color-line)] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-subtle)] sm:grid sm:grid-cols-[7.5rem_5.5rem_minmax(0,1fr)_15rem_9rem_5rem] sm:gap-3"
+		class="hidden border-b border-[var(--color-line)] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-subtle)] sm:grid sm:gap-3 {TABLE_GRID}"
 		role="row"
 	>
 		<span role="columnheader" aria-sort={ariaSort('date')}>Date</span>
-		<span role="columnheader">Status</span>
+		<span role="columnheader" class="hidden sm:block">Status</span>
 		<span role="columnheader" aria-sort={ariaSort('description')}>Description / payee</span>
-		<span role="columnheader">Postings</span>
+		<span role="columnheader" class="hidden lg:block">Postings</span>
 		<span role="columnheader" class="text-right" aria-sort={ariaSort('amount')}>Amount</span>
-		<span role="columnheader" class="text-right">Source</span>
+		<span role="columnheader" class="hidden text-right xl:block">Source</span>
 	</div>
 
 	<div
@@ -227,7 +236,7 @@
 			role="row"
 			tabindex="0"
 			aria-selected={activeId === transaction.id}
-			class="grid h-full cursor-pointer grid-cols-[5.5rem_minmax(0,1fr)_8.5rem] items-center gap-3 border-b border-[var(--color-line)]/70 px-4 text-sm transition-colors hover:bg-[var(--color-panel-hover)] sm:grid-cols-[7.5rem_5.5rem_minmax(0,1fr)_15rem_9rem_5rem] {activeId ===
+			class="grid h-full cursor-pointer items-center gap-3 border-b border-[var(--color-line)]/70 px-4 text-sm transition-colors hover:bg-[var(--color-panel-hover)] {TABLE_GRID} {activeId ===
 			transaction.id
 				? 'txn-row-active'
 				: ''}"
@@ -246,13 +255,17 @@
 				<p class="truncate text-xs font-medium">{formatDate(transaction.date)}</p>
 				<p class="text-[10px] text-[var(--color-subtle)]">{weekdayShort(transaction.date)}</p>
 			</div>
-			<p class="truncate text-xs font-medium sm:hidden">{formatDate(transaction.date)}</p>
 			<div class="hidden sm:block">
-				<StatusBadge status={transaction.status} compact />
+				<StatusBadge status={transaction.status} />
 			</div>
 			<div class="min-w-0">
-				<p class="truncate font-medium">
-					<HighlightText highlight={transaction.highlight} fallback={transaction.description} />
+				<p class="flex min-w-0 items-center gap-1.5 font-medium">
+					<span class="shrink-0 sm:hidden">
+						<StatusBadge status={transaction.status} compact />
+					</span>
+					<span class="min-w-0 truncate">
+						<HighlightText highlight={transaction.highlight} fallback={transaction.description} />
+					</span>
 				</p>
 				<p class="truncate text-[11px] text-[var(--color-muted)]">
 					{#if transaction.payee && transaction.payee !== transaction.description}
@@ -260,12 +273,15 @@
 					{:else}
 						{transaction.postings.length} postings
 					{/if}
+					{#if transaction.importBatchId}
+						<span class="font-semibold text-[var(--color-accent)] xl:hidden"> · imported</span>
+					{/if}
 					{#if transaction.comment}
 						<span class="text-[var(--color-subtle)]"> · {transaction.comment}</span>
 					{/if}
 				</p>
 			</div>
-			<div class="hidden min-w-0 sm:block">
+			<div class="hidden min-w-0 lg:block">
 				<div class="flex flex-wrap gap-1">
 					{#each postingAccounts(transaction) as account (account.full)}
 						<span
@@ -289,7 +305,7 @@
 					<span class="text-xs text-[var(--color-subtle)]">—</span>
 				{/if}
 			</div>
-			<div class="hidden justify-end sm:flex">
+			<div class="hidden justify-end xl:flex">
 				{#if transaction.importBatchId}
 					<span
 						class="inline-flex items-center gap-1 rounded-full bg-[var(--color-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-accent)]"

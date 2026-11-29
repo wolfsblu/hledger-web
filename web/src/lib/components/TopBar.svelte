@@ -26,7 +26,7 @@
 >
 	<button
 		type="button"
-		class="rounded-lg border border-[var(--color-line)] p-2 text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] lg:hidden"
+		class="grid size-9 place-items-center rounded-lg border border-[var(--color-line)] text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] lg:hidden"
 		aria-label="Open navigation"
 		onclick={onmenu}
 	>
@@ -45,9 +45,10 @@
 
 		<button
 			type="button"
-			class="inline-flex items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 py-1.5 text-xs text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+			class="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 			onclick={onopenpalette}
 			aria-label="Global search"
+			title="Global search (Ctrl K)"
 			data-testid="global-search"
 		>
 			<Search class="size-3.5" aria-hidden="true" />

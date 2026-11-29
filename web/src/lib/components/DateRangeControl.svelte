@@ -58,7 +58,7 @@
 <div class="relative" bind:this={root}>
 	<button
 		type="button"
-		class="inline-flex max-w-[18rem] items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+		class="inline-flex h-9 max-w-[18rem] items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 		aria-expanded={open}
 		aria-haspopup="dialog"
 		onclick={() => (open = !open)}
@@ -70,7 +70,7 @@
 
 	{#if open}
 		<div
-			class="absolute right-0 z-30 mt-2 w-80 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] p-3 shadow-[var(--shadow-panel)]"
+			class="absolute left-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] p-3 shadow-[var(--shadow-panel)] sm:left-auto sm:right-0"
 			role="dialog"
 			aria-label="Date range"
 		>

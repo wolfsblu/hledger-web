@@ -147,7 +147,7 @@
 					<dd>{data.journal ? 'connected' : 'unavailable'}</dd>
 				</div>
 				<div class="flex justify-between gap-3">
-					<dt class="text-[var(--color-muted)]">Accounts loaded</dt>
+					<dt class="text-[var(--color-muted)]">Account roots</dt>
 					<dd class="tabular">{data.accounts.length}</dd>
 				</div>
 				<div class="flex justify-between gap-3">
