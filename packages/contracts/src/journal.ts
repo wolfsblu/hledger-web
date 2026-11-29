@@ -36,6 +36,23 @@ export const Posting = z.object({
 });
 export type Posting = z.infer<typeof Posting>;
 
+/**
+ * A safe, structured highlighted excerpt. `segments` split `text` into matched
+ * and unmatched runs so a client never needs to render server-generated HTML.
+ */
+export const SearchHighlightSegment = z.object({
+	text: z.string(),
+	match: z.boolean()
+});
+export type SearchHighlightSegment = z.infer<typeof SearchHighlightSegment>;
+
+export const SearchHighlight = z.object({
+	field: z.enum(['description', 'payee']),
+	text: z.string(),
+	segments: z.array(SearchHighlightSegment)
+});
+export type SearchHighlight = z.infer<typeof SearchHighlight>;
+
 export const Transaction = z.object({
 	id: z.string(),
 	date: z.string(),
@@ -49,7 +66,11 @@ export const Transaction = z.object({
 	source: JournalSource.nullable(),
 	importBatchId: z.string().nullable(),
 	tags: z.array(TagPair),
-	previousId: z.string().nullable()
+	previousId: z.string().nullable(),
+	/** Present for list responses with free-text search. */
+	highlight: SearchHighlight.nullable().optional(),
+	/** Relevance score (ts_rank) when free text is present. */
+	relevance: z.number().nonnegative().optional()
 });
 export type Transaction = z.infer<typeof Transaction>;
 
@@ -59,7 +80,8 @@ export const TransactionSort = z.enum([
 	'amount_desc',
 	'amount_asc',
 	'description_asc',
-	'description_desc'
+	'description_desc',
+	'relevance'
 ]);
 export type TransactionSort = z.infer<typeof TransactionSort>;
 
@@ -74,7 +96,11 @@ export const TransactionsQuery = z.object({
 	minAmount: z.string().regex(/^-?\d+(?:\.\d+)?$/).optional(),
 	maxAmount: z.string().regex(/^-?\d+(?:\.\d+)?$/).optional(),
 	commodity: z.string().min(1).max(32).optional(),
-	sort: TransactionSort.default('date_desc')
+	/**
+	 * Omitted sorts are resolved by the server: relevance when `q` contains free
+	 * text, otherwise date descending. See docs/architecture.md §8.
+	 */
+	sort: TransactionSort.optional()
 });
 export type TransactionsQuery = z.infer<typeof TransactionsQuery>;
 
@@ -82,9 +108,72 @@ export const TransactionsPage = z.object({
 	items: z.array(Transaction),
 	nextCursor: z.string().nullable(),
 	total: z.number().int().nonnegative(),
-	generation: z.number().int().nonnegative()
+	generation: z.number().int().nonnegative(),
+	sort: TransactionSort
 });
 export type TransactionsPage = z.infer<typeof TransactionsPage>;
+
+export const FacetValue = z.object({
+	value: z.string(),
+	count: z.number().int().nonnegative()
+});
+export type FacetValue = z.infer<typeof FacetValue>;
+
+export const TagFacetValue = z.object({
+	name: z.string(),
+	value: z.string().nullable(),
+	count: z.number().int().nonnegative()
+});
+export type TagFacetValue = z.infer<typeof TagFacetValue>;
+
+export const FacetsResponse = z.object({
+	total: z.number().int().nonnegative(),
+	generation: z.number().int().nonnegative(),
+	accounts: z.array(FacetValue),
+	payees: z.array(FacetValue),
+	tags: z.array(TagFacetValue),
+	statuses: z.array(FacetValue),
+	commodities: z.array(FacetValue),
+	dateRange: z.object({
+		min: z.string().nullable(),
+		max: z.string().nullable()
+	})
+});
+export type FacetsResponse = z.infer<typeof FacetsResponse>;
+
+export const SavedViewName = z.string().trim().min(1).max(120);
+export type SavedViewName = z.infer<typeof SavedViewName>;
+
+export const SavedViewInput = z.object({
+	name: SavedViewName,
+	query: TransactionsQuery,
+	sort: TransactionSort.optional()
+});
+export type SavedViewInput = z.infer<typeof SavedViewInput>;
+
+export const SavedViewUpdate = z
+	.object({
+		name: SavedViewName.optional(),
+		query: TransactionsQuery.optional(),
+		sort: TransactionSort.optional()
+	})
+	.refine((value) => Object.values(value).some((entry) => entry !== undefined), {
+		message: 'At least one of name, query, or sort is required'
+	});
+export type SavedViewUpdate = z.infer<typeof SavedViewUpdate>;
+
+export const SavedView = z.object({
+	id: z.uuid(),
+	name: z.string(),
+	query: TransactionsQuery,
+	sort: TransactionSort,
+	createdAt: z.iso.datetime(),
+	updatedAt: z.iso.datetime()
+});
+export type SavedView = z.infer<typeof SavedView>;
+
+export const SavedViewsResponse = z.object({ items: z.array(SavedView) });
+export type SavedViewsResponse = z.infer<typeof SavedViewsResponse>;
 
 export const Account = z.object({
 	name: z.string(),
@@ -123,7 +212,9 @@ export interface AccountTreeNode {
 export const AccountsResponse = z.object({ items: z.array(Account) });
 export type AccountsResponse = z.infer<typeof AccountsResponse>;
 
-export const AccountTreeResponse = z.object({ items: z.array(AccountTreeNode) });
+export const AccountTreeResponse = z.object({
+	items: z.array(AccountTreeNode)
+});
 export type AccountTreeResponse = z.infer<typeof AccountTreeResponse>;
 
 export const MetaResponse = z.object({
@@ -197,10 +288,7 @@ export const JournalStatusEvent = z.object({
 });
 export type JournalStatusEvent = z.infer<typeof JournalStatusEvent>;
 
-export const JournalEvent = z.discriminatedUnion('type', [
-	JournalUpdatedEvent,
-	JournalStatusEvent
-]);
+export const JournalEvent = z.discriminatedUnion('type', [JournalUpdatedEvent, JournalStatusEvent]);
 export type JournalEvent = z.infer<typeof JournalEvent>;
 
 export const JournalHealth = z.object({

@@ -5,6 +5,7 @@ import {
 	type JournalRepository,
 	type TransactionCursor
 } from '../db/repository.js';
+import { planTransactionSearch } from '../db/search-query.js';
 
 export function registerTransactionRoutes(
 	app: FastifyInstance,
@@ -22,9 +23,17 @@ export function registerTransactionRoutes(
 			});
 		}
 
+		const plan = planTransactionSearch(parsed.data);
+		if (!plan.ok) {
+			return reply.code(400).send({
+				error: 'invalid_query',
+				message: `Invalid search query: ${plan.error}`
+			});
+		}
+
 		let cursor: TransactionCursor | null = null;
 		if (parsed.data.cursor) {
-			cursor = decodeTransactionCursor(parsed.data.sort, parsed.data.cursor);
+			cursor = decodeTransactionCursor(plan.plan.sort, parsed.data.cursor);
 			if (!cursor) {
 				return reply.code(400).send({
 					error: 'invalid_cursor',
@@ -33,7 +42,7 @@ export function registerTransactionRoutes(
 			}
 		}
 
-		return await repository.listTransactions(parsed.data, cursor);
+		return await repository.listTransactions(parsed.data, cursor, plan.plan);
 	});
 
 	app.get<{ Params: { id: string } }>('/api/v1/transactions/:id', async (request, reply) => {

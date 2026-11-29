@@ -15,6 +15,13 @@
 			"when": 1795969821578,
 			"tag": "0001_clammy_bill_hollister",
 			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1795971398632,
+			"tag": "0002_clear_zaran",
+			"breakpoints": true
 		}
 	]
 }

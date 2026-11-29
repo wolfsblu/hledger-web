@@ -14,6 +14,8 @@ import type { JournalEvents } from './services/events.js';
 import type { HledgerInfo } from './hledger/info.js';
 import { registerJournalRoutes } from './routes/journal.js';
 import { registerTransactionRoutes } from './routes/transactions.js';
+import { registerSearchRoutes } from './routes/search.js';
+import { registerSavedViewRoutes } from './routes/saved-views.js';
 import { registerAccountRoutes } from './routes/accounts.js';
 import { registerMetaRoutes } from './routes/meta.js';
 import { registerEventRoutes } from './routes/events.js';
@@ -61,6 +63,8 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
 
 	registerJournalRoutes(app, config, journal);
 	registerTransactionRoutes(app, repository);
+	registerSearchRoutes(app, repository);
+	registerSavedViewRoutes(app, repository);
 	registerAccountRoutes(app, repository);
 	registerMetaRoutes(app, repository, hledgerInfo);
 	registerEventRoutes(app, journal, events);

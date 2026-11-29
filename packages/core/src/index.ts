@@ -15,6 +15,23 @@ export {
 	type FingerprintTransaction
 } from './journal/fingerprint.js';
 export { buildSearchText, normalizeSearchText, type SearchDocumentInput } from './journal/search.js';
+export {
+	freeTextQuery,
+	isSearchQueryEmpty,
+	parseSearchQuery,
+	type SearchAccountTerm,
+	type SearchAmountOperator,
+	type SearchAmountTerm,
+	type SearchDateTerm,
+	type SearchQuery,
+	type SearchQueryParseFailure,
+	type SearchQueryParseResult,
+	type SearchQueryParseSuccess,
+	type SearchStatus,
+	type SearchStatusTerm,
+	type SearchTagTerm,
+	type SearchTextTerm
+} from './search/query.js';
 export type {
 	AccountType,
 	JournalPosting,

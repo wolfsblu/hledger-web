@@ -16,6 +16,7 @@ import {
 	uuid
 } from 'drizzle-orm/pg-core';
 import type { TagPair } from '@hledger-web/core';
+import type { TransactionsQuery } from '@hledger-web/contracts';
 
 const tsvector = customType<{ data: string; driverData: string }>({
 	dataType() {
@@ -96,7 +97,9 @@ export const transactions = pgTable(
 		index('transactions_import_batch_idx').on(table.importBatchId),
 		index('transactions_description_trgm_idx').using('gin', sql`${table.description} gin_trgm_ops`),
 		index('transactions_payee_trgm_idx').using('gin', sql`${table.payee} gin_trgm_ops`),
-		index('transactions_search_idx').using('gin', table.search)
+		index('transactions_comment_trgm_idx').using('gin', sql`${table.comment} gin_trgm_ops`),
+		index('transactions_search_idx').using('gin', table.search),
+		index('transactions_tags_idx').using('gin', sql`${table.tags} jsonb_path_ops`)
 	]
 );
 
@@ -123,7 +126,8 @@ export const postings = pgTable(
 	},
 	(table) => [
 		index('postings_txn_idx').on(table.txnId),
-		index('postings_account_idx').on(table.account)
+		index('postings_account_idx').on(table.account),
+		index('postings_tags_idx').using('gin', sql`${table.tags} jsonb_path_ops`)
 	]
 );
 
@@ -141,7 +145,26 @@ export const accounts = pgTable(
 	(table) => [index('accounts_parent_idx').on(table.parent)]
 );
 
+/**
+ * App state: saved views are not derived from the journal and are never
+ * truncated by a resync. `query` is a validated `TransactionsQuery`; `sort` is
+ * kept separately for a stable, typed column.
+ */
+export const savedViews = pgTable(
+	'saved_views',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		name: text('name').notNull(),
+		query: jsonb('query').$type<TransactionsQuery>().notNull(),
+		sort: text('sort').notNull().default('date_desc'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('saved_views_name_idx').on(table.name)]
+);
+
 export type JournalState = typeof journalState.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type Posting = typeof postings.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
+export type SavedViewRow = typeof savedViews.$inferSelect;

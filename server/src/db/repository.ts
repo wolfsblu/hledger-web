@@ -3,8 +3,15 @@ import './pg-types.js';
 import type {
 	Account as AccountDto,
 	AccountType,
+	FacetValue,
+	FacetsResponse,
 	JournalCounts,
 	Posting as PostingDto,
+	SavedView,
+	SavedViewInput,
+	SavedViewUpdate,
+	SearchHighlight,
+	TagFacetValue,
 	Transaction as TransactionDto,
 	TransactionSort,
 	TransactionsPage,
@@ -12,7 +19,7 @@ import type {
 	TransactionStatus
 } from '@hledger-web/contracts';
 import type { TagPair as JournalTagPair } from '@hledger-web/core';
-import type { JournalFileState } from './schema.js';
+import type { JournalFileState, SavedViewRow } from './schema.js';
 import type {
 	AccountIndexRow,
 	PostingInsertRow,
@@ -24,6 +31,16 @@ import type {
 } from '../journal/enrichment.js';
 import type { ExistingTransactionSnapshot } from '../journal/ids.js';
 import { copyRows } from './copy.js';
+import {
+	addTransactionFilters,
+	cursorCondition,
+	FilterBuilder,
+	orderClause,
+	pageOrderClause,
+	planTransactionSearch,
+	rankExpression,
+	type TransactionSearchPlan
+} from './search-query.js';
 
 export interface JournalStateSnapshot {
 	path: string;
@@ -113,6 +130,9 @@ interface TransactionRow {
 	previous_id: string | null;
 	amount_sort: string | null;
 	description_sort: string;
+	rank_sort: string | null;
+	description_highlight: string | null;
+	payee_highlight: string | null;
 	postings: RawPosting[];
 }
 
@@ -409,10 +429,13 @@ export class JournalRepository {
 
 	async listTransactions(
 		query: TransactionsQuery,
-		cursor: TransactionCursor | null
+		cursor: TransactionCursor | null,
+		plan?: TransactionSearchPlan
 	): Promise<TransactionsPage> {
+		const searchPlan = plan ?? requireSearchPlan(query);
 		const filters = new FilterBuilder();
-		addTransactionFilters(filters, query);
+		const freeTextParameter = addTransactionFilters(filters, query, searchPlan.search);
+		const rankSql = rankExpression(freeTextParameter);
 
 		const totalResult = await this.#pool.query<{ total: number }>(
 			`select count(*)::int as total from transactions t ${filters.whereClause()}`,
@@ -421,50 +444,73 @@ export class JournalRepository {
 		const total = totalResult.rows[0]?.total ?? 0;
 
 		const pageFilters = filters.clone();
-		const order = orderClause(query.sort);
 		if (cursor) {
 			const valueParameter = pageFilters.addParameter(cursor.value);
 			const idParameter = pageFilters.addParameter(cursor.id);
-			const condition = cursorCondition(query.sort, valueParameter, idParameter);
-			pageFilters.and(condition, []);
+			pageFilters.and(cursorCondition(searchPlan.sort, rankSql, valueParameter, idParameter), []);
 		}
 		const limitParameter = pageFilters.addParameter(query.limit + 1);
+		const tsQuery =
+			freeTextParameter === null
+				? 'null::text'
+				: `websearch_to_tsquery('simple', $${freeTextParameter})`;
 
 		const result = await this.#pool.query<TransactionRow>(
 			`select
-				t.id, t.date, t.date2, t.status, t.code, t.description, t.comment, t.payee,
-				t.source_file, t.source_start, t.source_end, t.import_batch_id, t.tags, t.previous_id,
-				coalesce((select max(abs(p.quantity_num)) from postings p where p.txn_id = t.id), 0)::text as amount_sort,
-				lower(t.description) as description_sort,
-				(
-					select coalesce(json_agg(json_build_object(
-						'posting_index', p.posting_index,
-						'account', p.account,
-						'quantity', p.quantity,
-						'commodity', p.commodity,
-						'credit', p.credit,
-						'debit', p.debit,
-						'status', p.status,
-						'comment', p.comment,
-						'tags', p.tags
-					) order by p.posting_index), '[]'::json)
-					from postings p where p.txn_id = t.id
-				) as postings
-			 from transactions t
-			 ${pageFilters.whereClause()}
-			 order by ${order}
-			 limit $${limitParameter}`,
+				page.*,
+				${
+					freeTextParameter === null
+						? 'null::text'
+						: `ts_headline('simple', page.description, ${tsQuery}, 'StartSel=\u0001,StopSel=\u0002,MaxWords=24,MinWords=5,MaxFragments=1')`
+				} as description_highlight,
+				${
+					freeTextParameter === null
+						? 'null::text'
+						: `ts_headline('simple', coalesce(page.payee, ''), ${tsQuery}, 'StartSel=\u0001,StopSel=\u0002,MaxWords=24,MinWords=5,MaxFragments=1')`
+				} as payee_highlight
+			 from (
+				select
+					t.id, t.date, t.date2, t.status, t.code, t.description, t.comment, t.payee,
+					t.source_file, t.source_start, t.source_end, t.import_batch_id, t.tags, t.previous_id,
+					coalesce((select max(abs(p.quantity_num)) from postings p where p.txn_id = t.id), 0)::text as amount_sort,
+					lower(t.description) as description_sort,
+					${rankSql} as rank_sort,
+					(
+						select coalesce(json_agg(json_build_object(
+							'posting_index', p.posting_index,
+							'account', p.account,
+							'quantity', p.quantity,
+							'commodity', p.commodity,
+							'credit', p.credit,
+							'debit', p.debit,
+							'status', p.status,
+							'comment', p.comment,
+							'tags', p.tags
+						) order by p.posting_index), '[]'::json)
+						from postings p where p.txn_id = t.id
+					) as postings
+				 from transactions t
+				 ${pageFilters.whereClause()}
+				 order by ${orderClause(searchPlan.sort, rankSql)}
+				 limit $${limitParameter}
+			 ) page
+			 order by ${pageOrderClause(searchPlan.sort)}`,
 			pageFilters.values
 		);
 
 		const hasMore = result.rows.length > query.limit;
 		const rows = hasMore ? result.rows.slice(0, query.limit) : result.rows;
-		const items = rows.map(toTransactionDto);
+		const items = rows.map((row) =>
+			toTransactionDto(row, {
+				freeText: freeTextParameter !== null,
+				highlighted: true
+			})
+		);
 		const last = rows[rows.length - 1];
-		const nextCursor = hasMore && last ? encodeTransactionCursor(query.sort, last) : null;
+		const nextCursor = hasMore && last ? encodeTransactionCursor(searchPlan.sort, last) : null;
 		const generation = await this.getGeneration();
 
-		return { items, nextCursor, total, generation };
+		return { items, nextCursor, total, generation, sort: searchPlan.sort };
 	}
 
 	async getTransaction(id: string): Promise<TransactionDto | null> {
@@ -474,6 +520,9 @@ export class JournalRepository {
 				t.source_file, t.source_start, t.source_end, t.import_batch_id, t.tags, t.previous_id,
 				coalesce((select max(abs(p.quantity_num)) from postings p where p.txn_id = t.id), 0)::text as amount_sort,
 				lower(t.description) as description_sort,
+				0::numeric as rank_sort,
+				null::text as description_highlight,
+				null::text as payee_highlight,
 				(
 					select coalesce(json_agg(json_build_object(
 						'posting_index', p.posting_index,
@@ -493,7 +542,136 @@ export class JournalRepository {
 			[id]
 		);
 		const row = result.rows[0];
-		return row ? toTransactionDto(row) : null;
+		return row ? toTransactionDto(row, { freeText: false, highlighted: false }) : null;
+	}
+
+	async getFacets(query: TransactionsQuery, plan?: TransactionSearchPlan): Promise<FacetsResponse> {
+		const searchPlan = plan ?? requireSearchPlan(query);
+		const filters = new FilterBuilder();
+		addTransactionFilters(filters, query, searchPlan.search);
+
+		const result = await this.#queryFacets(filters);
+		const row = result.rows[0];
+		const generation = await this.getGeneration();
+		return {
+			total: row?.total ?? 0,
+			generation,
+			accounts: row?.accounts ?? [],
+			payees: row?.payees ?? [],
+			tags: row?.tags ?? [],
+			statuses: row?.statuses ?? [],
+			commodities: row?.commodities ?? [],
+			dateRange: {
+				min: row?.date_min ?? null,
+				max: row?.date_max ?? null
+			}
+		};
+	}
+
+	async #queryFacets(filters: FilterBuilder): Promise<{
+		rows: Array<{
+			total: number;
+			accounts: FacetValue[];
+			payees: FacetValue[];
+			tags: TagFacetValue[];
+			statuses: FacetValue[];
+			commodities: FacetValue[];
+			date_min: string | null;
+			date_max: string | null;
+		}>;
+	}> {
+		const client = await this.#pool.connect();
+		try {
+			await client.query('begin');
+			// Facets are an OLTP aggregate with a high plan cost. PostgreSQL's JIT
+			// compilation costs more than the query itself on 20k transactions.
+			await client.query('set local jit = off');
+			const result = await client.query<{
+				total: number;
+				accounts: FacetValue[];
+				payees: FacetValue[];
+				tags: TagFacetValue[];
+				statuses: FacetValue[];
+				commodities: FacetValue[];
+				date_min: string | null;
+				date_max: string | null;
+			}>(
+				`with matched as materialized (
+					select t.id, t.date, t.payee, t.description, t.status, t.tags
+					from transactions t
+					${filters.whereClause()}
+				),
+				tag_pairs as (
+					select m.id as txn_id, tag->>0 as name, tag->>1 as value
+					from matched m
+					cross join lateral jsonb_array_elements(m.tags) tag
+					where jsonb_array_length(m.tags) > 0
+					union all
+					select p.txn_id, tag->>0 as name, tag->>1 as value
+					from matched m
+					join postings p on p.txn_id = m.id
+					cross join lateral jsonb_array_elements(p.tags) tag
+					where jsonb_array_length(p.tags) > 0
+				)
+				select
+					(select count(*)::int from matched) as total,
+					coalesce((
+						select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by count desc, value)
+						from (
+							select p.account as value, count(distinct m.id)::int as count
+							from matched m
+							join postings p on p.txn_id = m.id
+							group by p.account
+						) facets
+					), '[]'::jsonb) as accounts,
+					coalesce((
+						select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by count desc, value)
+						from (
+							select coalesce(nullif(m.payee, ''), m.description) as value, count(*)::int as count
+							from matched m
+							group by 1
+						) facets
+					), '[]'::jsonb) as payees,
+					coalesce((
+						select jsonb_agg(jsonb_build_object('name', name, 'value', value, 'count', count) order by count desc, name, value)
+						from (
+							select name, value, count(distinct txn_id)::int as count
+							from tag_pairs
+							where name is not null and name <> ''
+							group by name, value
+						) facets
+					), '[]'::jsonb) as tags,
+					coalesce((
+						select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by count desc, value)
+						from (
+							select case status when '*' then 'cleared' when '!' then 'pending' else 'unmarked' end as value,
+								count(*)::int as count
+							from matched
+							group by 1
+						) facets
+					), '[]'::jsonb) as statuses,
+					coalesce((
+						select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by count desc, value)
+						from (
+							select p.commodity as value, count(distinct m.id)::int as count
+							from matched m
+							join postings p on p.txn_id = m.id
+							where p.commodity <> ''
+							group by p.commodity
+						) facets
+					), '[]'::jsonb) as commodities,
+					(select min(date)::text from matched) as date_min,
+					(select max(date)::text from matched) as date_max`,
+				filters.values
+			);
+			await client.query('commit');
+			return result;
+		} catch (error) {
+			await client.query('rollback').catch(() => undefined);
+			throw error;
+		} finally {
+			client.release();
+		}
 	}
 
 	async listAccounts(): Promise<AccountDto[]> {
@@ -547,6 +725,57 @@ export class JournalRepository {
 		};
 	}
 
+	async listSavedViews(): Promise<SavedView[]> {
+		const result = await this.#pool.query<SavedViewRow>(
+			`select id, name, query, sort,
+				created_at as "createdAt", updated_at as "updatedAt"
+			 from saved_views order by created_at asc, id asc`
+		);
+		return result.rows.map(toSavedView);
+	}
+
+	async createSavedView(input: SavedViewInput): Promise<SavedView> {
+		const sort = input.sort ?? input.query.sort ?? 'date_desc';
+		const query = { ...input.query, sort };
+		const result = await this.#pool.query<SavedViewRow>(
+			`insert into saved_views (name, query, sort)
+			 values ($1, $2::jsonb, $3)
+			 returning id, name, query, sort,
+				created_at as "createdAt", updated_at as "updatedAt"`,
+			[input.name, JSON.stringify(query), sort]
+		);
+		return toSavedView(result.rows[0]!);
+	}
+
+	async updateSavedView(id: string, input: SavedViewUpdate): Promise<SavedView | null> {
+		const existing = await this.#pool.query<SavedViewRow>(
+			`select id, name, query, sort,
+				created_at as "createdAt", updated_at as "updatedAt"
+			 from saved_views where id = $1`,
+			[id]
+		);
+		const row = existing.rows[0];
+		if (!row) return null;
+
+		const sort = input.sort ?? input.query?.sort ?? (row.sort as TransactionSort);
+		const query = input.query ? { ...input.query, sort } : { ...row.query, sort };
+		const name = input.name ?? row.name;
+		const result = await this.#pool.query<SavedViewRow>(
+			`update saved_views
+			 set name = $2, query = $3::jsonb, sort = $4, updated_at = now()
+			 where id = $1
+			 returning id, name, query, sort,
+				created_at as "createdAt", updated_at as "updatedAt"`,
+			[id, name, JSON.stringify(query), sort]
+		);
+		return toSavedView(result.rows[0]!);
+	}
+
+	async deleteSavedView(id: string): Promise<boolean> {
+		const result = await this.#pool.query('delete from saved_views where id = $1', [id]);
+		return (result.rowCount ?? 0) > 0;
+	}
+
 	async getCounts(): Promise<JournalCounts> {
 		if (this.#activeJournalPath) {
 			const result = await this.#pool.query<JournalCounts>(
@@ -592,7 +821,9 @@ export function encodeTransactionCursor(sort: TransactionSort, row: TransactionR
 			? (row.amount_sort ?? '0')
 			: sort === 'description_asc' || sort === 'description_desc'
 				? row.description_sort
-				: row.date;
+				: sort === 'relevance'
+					? (row.rank_sort ?? '0')
+					: row.date;
 	return Buffer.from(JSON.stringify({ s: sort, v: value, id: row.id }), 'utf8').toString(
 		'base64url'
 	);
@@ -617,108 +848,12 @@ export function decodeTransactionCursor(
 	}
 }
 
-function addTransactionFilters(filters: FilterBuilder, query: TransactionsQuery): void {
-	if (query.from) filters.and('t.date >= $%::date', [query.from]);
-	if (query.to) filters.and('t.date <= $%::date', [query.to]);
-	if (query.account) {
-		const parameter = filters.addParameter(query.account);
-		const accountParameter = filters.addParameter(`${query.account}:%`);
-		filters.and(
-			`exists (
-				select 1 from postings p
-				where p.txn_id = t.id and (p.account = $${parameter} or p.account like $${accountParameter})
-			)`,
-			[]
-		);
-	}
-	if (query.q) {
-		const parameter = filters.addParameter(query.q);
-		filters.and(
-			`(
-				t.search @@ websearch_to_tsquery('simple', $${parameter})
-				or t.description ilike '%' || $${parameter} || '%'
-				or coalesce(t.payee, '') ilike '%' || $${parameter} || '%'
-				or coalesce(t.comment, '') ilike '%' || $${parameter} || '%'
-			)`,
-			[]
-		);
-	}
-	if (query.status) {
-		if (query.status === 'unmarked') {
-			filters.and('t.status is null', []);
-		} else {
-			filters.and(`t.status = $%`, [query.status === 'cleared' ? '*' : '!']);
-		}
-	}
-	if (query.minAmount !== undefined || query.maxAmount !== undefined) {
-		const conditions: string[] = [];
-		const values: unknown[] = [];
-		if (query.commodity) {
-			const commodityParameter = filters.addParameter(query.commodity);
-			conditions.push(`p.commodity = $${commodityParameter}`);
-		}
-		if (query.minAmount !== undefined) {
-			const parameter = filters.addParameter(query.minAmount);
-			conditions.push(`p.quantity_num >= $${parameter}::numeric`);
-		}
-		if (query.maxAmount !== undefined) {
-			const parameter = filters.addParameter(query.maxAmount);
-			conditions.push(`p.quantity_num <= $${parameter}::numeric`);
-		}
-		filters.and(
-			`exists (select 1 from postings p where p.txn_id = t.id and ${conditions.join(' and ')})`,
-			values
-		);
-	} else if (query.commodity) {
-		const parameter = filters.addParameter(query.commodity);
-		filters.and(
-			`exists (select 1 from postings p where p.txn_id = t.id and p.commodity = $${parameter})`,
-			[]
-		);
-	}
-}
-
-function orderClause(sort: TransactionSort): string {
-	switch (sort) {
-		case 'date_asc':
-			return 't.date asc, t.id asc';
-		case 'amount_desc':
-			return `coalesce((select max(abs(p.quantity_num)) from postings p where p.txn_id = t.id), 0) desc, t.id desc`;
-		case 'amount_asc':
-			return `coalesce((select max(abs(p.quantity_num)) from postings p where p.txn_id = t.id), 0) asc, t.id asc`;
-		case 'description_asc':
-			return 'lower(t.description) asc, t.id asc';
-		case 'description_desc':
-			return 'lower(t.description) desc, t.id desc';
-		default:
-			return 't.date desc, t.id desc';
-	}
-}
-
-function cursorCondition(
-	sort: TransactionSort,
-	valueParameter: number,
-	idParameter: number
-): string {
-	switch (sort) {
-		case 'date_asc':
-			return `(t.date, t.id) > ($${valueParameter}::date, $${idParameter})`;
-		case 'amount_desc':
-			return `(coalesce((select max(abs(p.quantity_num)) from postings p where p.txn_id = t.id), 0), t.id) < ($${valueParameter}::numeric, $${idParameter})`;
-		case 'amount_asc':
-			return `(coalesce((select max(abs(p.quantity_num)) from postings p where p.txn_id = t.id), 0), t.id) > ($${valueParameter}::numeric, $${idParameter})`;
-		case 'description_asc':
-			return `(lower(t.description), t.id) > ($${valueParameter}, $${idParameter})`;
-		case 'description_desc':
-			return `(lower(t.description), t.id) < ($${valueParameter}, $${idParameter})`;
-		default:
-			return `(t.date, t.id) < ($${valueParameter}::date, $${idParameter})`;
-	}
-}
-
-function toTransactionDto(row: TransactionRow): TransactionDto {
+function toTransactionDto(
+	row: TransactionRow,
+	options: { freeText: boolean; highlighted: boolean }
+): TransactionDto {
 	const postings = row.postings.map(toPostingDto);
-	return {
+	const dto: TransactionDto = {
 		id: row.id,
 		date: row.date,
 		date2: row.date2,
@@ -736,6 +871,61 @@ function toTransactionDto(row: TransactionRow): TransactionDto {
 		tags: (row.tags ?? []).map(([name, value]) => ({ name, value })),
 		previousId: row.previous_id
 	};
+
+	if (options.freeText) {
+		dto.relevance = Number(row.rank_sort ?? 0);
+	}
+	if (options.highlighted) {
+		dto.highlight =
+			parseHeadline(row.description_highlight, 'description') ??
+			parseHeadline(row.payee_highlight, 'payee');
+	}
+
+	return dto;
+}
+
+/**
+ * Convert the sentinel-marked ts_headline output into safe segments. The list
+ * response never contains HTML for the client to render.
+ */
+function parseHeadline(
+	value: string | null,
+	field: 'description' | 'payee'
+): SearchHighlight | null {
+	if (!value || (!value.includes('\u0001') && !value.includes('\u0002'))) return null;
+
+	const segments: SearchHighlight['segments'] = [];
+	let cursor = 0;
+	let text = '';
+
+	while (cursor < value.length) {
+		const start = value.indexOf('\u0001', cursor);
+		if (start === -1) {
+			const tail = value.slice(cursor);
+			if (tail !== '') segments.push({ text: tail, match: false });
+			text += tail;
+			break;
+		}
+		if (start > cursor) {
+			const before = value.slice(cursor, start);
+			segments.push({ text: before, match: false });
+			text += before;
+		}
+		const end = value.indexOf('\u0002', start + 1);
+		if (end === -1) {
+			const rest = value.slice(start + 1);
+			if (rest !== '') segments.push({ text: rest, match: true });
+			text += rest;
+			break;
+		}
+		const matched = value.slice(start + 1, end);
+		if (matched !== '') segments.push({ text: matched, match: true });
+		text += matched;
+		cursor = end + 1;
+	}
+
+	if (segments.length === 0) return null;
+	return { field, text, segments };
 }
 
 function toPostingDto(row: RawPosting): PostingDto {
@@ -757,49 +947,21 @@ function statusFromDb(status: string | null): TransactionStatus {
 	return 'unmarked';
 }
 
-class FilterBuilder {
-	#conditions: string[] = [];
-	#values: unknown[] = [];
-	#next = 1;
+function requireSearchPlan(query: TransactionsQuery): TransactionSearchPlan {
+	const result = planTransactionSearch(query);
+	if (!result.ok) throw new Error(`Invalid transaction query: ${result.error}`);
+	return result.plan;
+}
 
-	get values(): unknown[] {
-		return this.#values;
-	}
-
-	clone(): FilterBuilder {
-		const copy = new FilterBuilder();
-		copy.#conditions = [...this.#conditions];
-		copy.#values = [...this.#values];
-		copy.#next = this.#next;
-		return copy;
-	}
-
-	addParameter(value: unknown): number {
-		const index = this.#next;
-		this.#values.push(value);
-		this.#next += 1;
-		return index;
-	}
-
-	/**
-	 * Add a condition. `$%` placeholders are expanded in order with values from
-	 * `values`; `$n` placeholders refer to already-added parameters. Conditions
-	 * that only use pre-added parameters pass an empty values array.
-	 */
-	and(sql: string, values: unknown[]): void {
-		let index = 0;
-		const expanded = sql.replace(/\$%/g, () => {
-			const value = values[index];
-			index += 1;
-			const parameter = this.addParameter(value);
-			return `$${parameter}`;
-		});
-		if (expanded.trim() !== '') this.#conditions.push(expanded);
-	}
-
-	whereClause(): string {
-		return this.#conditions.length === 0 ? '' : `where ${this.#conditions.join(' and ')}`;
-	}
+function toSavedView(row: SavedViewRow): SavedView {
+	return {
+		id: row.id,
+		name: row.name,
+		query: row.query,
+		sort: row.sort as TransactionSort,
+		createdAt: row.createdAt.toISOString(),
+		updatedAt: row.updatedAt.toISOString()
+	};
 }
 
 async function insertTransactions(client: PoolClient, rows: TransactionInsertRow[]): Promise<void> {
