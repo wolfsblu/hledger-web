@@ -13,6 +13,7 @@
 	import AppSidebar from '$lib/components/AppSidebar.svelte';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
 	import ShortcutHelp from '$lib/components/ShortcutHelp.svelte';
+	import StatusBar from '$lib/components/StatusBar.svelte';
 	import TopBar from '$lib/components/TopBar.svelte';
 	import { parseFilters, transactionsQuery, type Filters } from '$lib/filters';
 	import type { LayoutProps } from './$types';
@@ -37,10 +38,10 @@
 		return parsed.ok ? parsed.filters : {};
 	});
 	const title = $derived.by(() => {
-		if (page.url.pathname.startsWith('/transactions')) return 'Transactions';
-		if (page.url.pathname.startsWith('/accounts')) return 'Accounts';
+		if (page.url.pathname.startsWith('/transactions')) return 'Register';
+		if (page.url.pathname.startsWith('/accounts')) return 'Chart of accounts';
 		if (page.url.pathname.startsWith('/settings')) return 'Settings';
-		return 'Dashboard';
+		return 'Overview';
 	});
 
 	$effect(() => {
@@ -188,63 +189,73 @@
 	<title>{title} · hledger-web</title>
 	<meta
 		name="description"
-		content="A polished, self-hosted web interface for hledger with a learning CSV importer."
+		content="A self-hosted ledger workbench for hledger with a fast register, chart of accounts, and saved views."
 	/>
 </svelte:head>
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div class="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]" data-hydrated={hydrated}>
+<div class="flex h-dvh flex-col overflow-hidden bg-[var(--color-bg)]" data-hydrated={hydrated}>
 	{#if mobileOpen}
 		<button
 			type="button"
-			class="fixed inset-0 z-30 bg-black/45 lg:hidden"
+			class="fixed inset-0 z-40 bg-black/45 lg:hidden"
 			aria-label="Close navigation"
 			onclick={() => (mobileOpen = false)}
 		></button>
 	{/if}
 
-	<AppSidebar
+	<TopBar
+		filters={currentFilters}
 		{journal}
-		apiError={data.apiError}
-		{mobileOpen}
-		onclose={() => (mobileOpen = false)}
+		onmenu={() => (mobileOpen = true)}
+		onopenpalette={() => (paletteOpen = true)}
+		onopenhelp={() => (helpOpen = true)}
+		ondaterange={applyDateRange}
 	/>
 
-	<div class="flex min-h-screen min-w-0 flex-col">
-		<TopBar
-			{title}
-			filters={currentFilters}
+	{#if data.apiError}
+		<div
+			class="flex h-7 shrink-0 items-center gap-2 border-b border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-3 text-[11px] text-[var(--color-danger)]"
+			role="alert"
+		>
+			<span class="size-1.5 rounded-full bg-current"></span>
+			<span class="truncate">
+				API problem: {data.apiError}. The shell is still usable; cached page data may be stale.
+			</span>
+		</div>
+	{/if}
+
+	{#if refreshNotice}
+		<div
+			class="flex h-7 shrink-0 items-center gap-2 border-b border-[var(--color-line)] bg-[var(--color-panel-raised)] px-3 text-[11px] text-[var(--color-muted)]"
+			role="status"
+			aria-live="polite"
+		>
+			<span class="size-1.5 rounded-full bg-[var(--color-accent)]"></span>
+			{refreshNotice}
+		</div>
+	{/if}
+
+	<div class="flex min-h-0 flex-1">
+		<AppSidebar
 			{journal}
-			onmenu={() => (mobileOpen = true)}
-			onopenpalette={() => (paletteOpen = true)}
+			apiError={data.apiError}
+			{mobileOpen}
+			onclose={() => (mobileOpen = false)}
 			onopenhelp={() => (helpOpen = true)}
-			ondaterange={applyDateRange}
 		/>
 
-		{#if data.apiError}
-			<div
-				class="border-b border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-4 py-2 text-xs text-[var(--color-danger)] sm:px-6"
-				role="alert"
-			>
-				API problem: {data.apiError}. The shell is still usable; cached page data may be stale.
-			</div>
-		{/if}
-
-		{#if refreshNotice}
-			<div
-				class="border-b border-[var(--color-line)] bg-[var(--color-panel-raised)] px-4 py-2 text-xs text-[var(--color-muted)] sm:px-6"
-				role="status"
-				aria-live="polite"
-			>
-				{refreshNotice}
-			</div>
-		{/if}
-
-		<main id="main-content" class="mx-auto w-full max-w-[100rem] flex-1 px-4 py-5 sm:px-6 lg:px-8">
+		<main id="main-content" class="min-h-0 min-w-0 flex-1 overflow-hidden">
 			{@render children()}
 		</main>
 	</div>
+
+	<StatusBar
+		{journal}
+		onopenhelp={() => (helpOpen = true)}
+		onopenpalette={() => (paletteOpen = true)}
+	/>
 </div>
 
 <CommandPalette

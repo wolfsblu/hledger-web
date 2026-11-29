@@ -57,20 +57,36 @@ function isPrefixCommodity(commodity: string): boolean {
 
 /**
  * Render an exact journal amount. `-` stays in front of the whole value so the
- * sign is never lost and copy/paste still reads as a number.
+ * sign is never lost and copy/paste still reads as a number. Pass
+ * `{ group: true }` for display-only thousands separators.
  */
-export function formatMoney(amount: string, commodity: string): string {
+export function formatMoney(
+	amount: string,
+	commodity: string,
+	options: { group?: boolean } = {}
+): string {
 	const parsed = splitAmount(amount);
 	if (!parsed) return commodity ? `${amount} ${commodity}` : amount;
 
 	const sign = parsed.sign === '-' ? '-' : '';
-	if (!commodity) return `${sign}${parsed.digits}`;
-	if (isPrefixCommodity(commodity)) return `${sign}${commodity}${parsed.digits}`;
-	return `${sign}${parsed.digits} ${commodity}`;
+	const digits = options.group ? groupInteger(parsed.digits) : parsed.digits;
+	if (!commodity) return `${sign}${digits}`;
+	if (isPrefixCommodity(commodity)) return `${sign}${commodity}${digits}`;
+	return `${sign}${digits} ${commodity}`;
 }
 
-export function formatSignedMoney(amount: string, commodity: string): string {
-	const formatted = formatMoney(amount, commodity);
+function groupInteger(digits: string): string {
+	const [integer = '', fraction] = digits.split('.');
+	const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+	return fraction === undefined ? grouped : `${grouped}.${fraction}`;
+}
+
+export function formatSignedMoney(
+	amount: string,
+	commodity: string,
+	options: { group?: boolean } = {}
+): string {
+	const formatted = formatMoney(amount, commodity, options);
 	if (amount.startsWith('-') || formatted.startsWith('-')) return formatted;
 	if (amountTone(amount) === 'zero') return formatted;
 	return `+${formatted}`;
@@ -95,4 +111,74 @@ export function primaryAmount(transaction: Transaction): Money | null {
 export function postingAmountLabel(amount: string): string {
 	if (amountTone(amount) === 'zero') return 'Zero';
 	return amount.startsWith('-') ? 'Credit (negative)' : 'Debit (positive)';
+}
+
+/**
+ * Add exact decimal strings with BigInt. Money never touches a float. The
+ * result keeps the widest fractional scale seen in the inputs, so two-decimal
+ * journals stay two-decimal.
+ */
+export function sumAmounts(values: readonly string[]): string | null {
+	const parsed = values.map(splitAmount);
+	if (parsed.some((entry) => entry === null)) return null;
+
+	let scale = 0;
+	for (const entry of parsed) {
+		const fraction = entry!.digits.split('.')[1] ?? '';
+		scale = Math.max(scale, fraction.length);
+	}
+
+	let total = 0n;
+	for (const entry of parsed) {
+		const [integer = '0', fraction = ''] = entry!.digits.split('.');
+		const units = BigInt(integer + fraction.padEnd(scale, '0'));
+		total += entry!.sign === '-' ? -units : units;
+	}
+
+	const negative = total < 0n;
+	const digits = (negative ? -total : total).toString().padStart(scale + 1, '0');
+	const whole = scale > 0 ? digits.slice(0, -scale) : digits;
+	const fraction = scale > 0 ? digits.slice(-scale) : '';
+	return `${negative ? '-' : ''}${whole}${scale > 0 ? `.${fraction}` : ''}`;
+}
+
+/** Sum debits and credits per commodity without conflating currencies. */
+export function sumByCommodity(
+	postings: ReadonlyArray<{ amount: string; commodity: string }>
+): Array<{ commodity: string; debit: string; credit: string }> {
+	const groups = new Map<string, { debit: string[]; credit: string[] }>();
+	for (const posting of postings) {
+		const group = groups.get(posting.commodity) ?? { debit: [], credit: [] };
+		if (posting.amount.startsWith('-')) group.credit.push(posting.amount.slice(1));
+		else group.debit.push(posting.amount);
+		groups.set(posting.commodity, group);
+	}
+	return Array.from(groups, ([commodity, group]) => ({
+		commodity,
+		debit: sumAmounts(group.debit) ?? '0',
+		credit: sumAmounts(group.credit) ?? '0'
+	}));
+}
+
+/**
+ * Ratio between two non-negative decimal strings, used only for a visual bar
+ * width. The division is done in BigInt; the final Number is a layout ratio, not
+ * a monetary value.
+ */
+export function decimalShare(value: string, max: string): number {
+	const left = splitAmount(value);
+	const right = splitAmount(max);
+	if (!left || !right) return 0;
+	const scale = Math.max(
+		(left.digits.split('.')[1] ?? '').length,
+		(right.digits.split('.')[1] ?? '').length
+	);
+	const toUnits = (digits: string) => {
+		const [integer = '0', fraction = ''] = digits.split('.');
+		return BigInt(integer + fraction.padEnd(scale, '0'));
+	};
+	const denominator = toUnits(right.digits);
+	if (denominator === 0n) return 0;
+	const permille = (toUnits(left.digits) * 1000n) / denominator;
+	return Number(permille) / 10;
 }

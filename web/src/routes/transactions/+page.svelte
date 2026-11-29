@@ -323,120 +323,136 @@
 </script>
 
 <svelte:head>
-	<title>Transactions · hledger-web</title>
+	<title>Register · hledger-web</title>
 </svelte:head>
 
-<div class="space-y-4">
-	<div class="flex flex-col gap-2 xl:flex-row xl:items-center">
-		<div class="relative min-w-0 flex-1">
-			<label for="txn-search" class="sr-only">Search transactions</label>
-			<Search
-				class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-muted)]"
-				aria-hidden="true"
-			/>
-			<input
-				id="txn-search"
-				type="search"
-				value={search}
-				oninput={onSearchInput}
-				placeholder="Search transactions…"
-				class="h-10 w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] pl-9 pr-16 text-sm text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
-				autocomplete="off"
-				data-testid="search-input"
-			/>
-			{#if search}
+<div class="flex h-full min-h-0 flex-col">
+	<div
+		class="shrink-0 border-b border-[var(--color-line)] bg-[var(--color-bg)] px-2.5 pb-1.5 pt-2 sm:px-3"
+	>
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+			<div class="flex min-w-0 items-baseline gap-2">
+				<h1 class="text-[17px] font-semibold leading-5 tracking-tight">Register</h1>
+				<span class="hidden text-[10.5px] text-[var(--color-muted)] sm:inline">
+					Double-entry journal
+				</span>
+			</div>
+
+			<div class="ml-auto flex items-center gap-1.5">
 				<button
 					type="button"
-					class="absolute right-8 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--color-muted)] hover:text-[var(--color-text)]"
-					aria-label="Clear search"
-					onclick={clearSearch}
-					data-testid="clear-search"
+					class="btn h-8 2xl:hidden"
+					onclick={() => (filterOpen = true)}
+					data-testid="open-filters"
 				>
-					<X class="size-3.5" aria-hidden="true" />
+					<Filter class="size-3.5" aria-hidden="true" />
+					Filters
+					{#if filterCount > 0}
+						<span
+							class="border border-[var(--color-accent-line)] bg-[var(--color-accent-soft)] px-1 text-[9px] font-bold text-[var(--color-accent)]"
+						>
+							{filterCount}
+						</span>
+					{/if}
 				</button>
-			{/if}
-			<kbd
-				class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[var(--color-line)] bg-[var(--color-bg)] px-1 font-mono text-[10px] text-[var(--color-subtle)]"
-			>
-				/
-			</kbd>
-		</div>
 
-		<div class="flex flex-wrap items-center gap-2">
-			<button
-				type="button"
-				class="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)] 2xl:hidden"
-				onclick={() => (filterOpen = true)}
-				data-testid="open-filters"
-			>
-				<Filter class="size-3.5" aria-hidden="true" />
-				Filters
-				{#if filterCount > 0}
-					<span
-						class="rounded-full bg-[var(--color-accent)] px-1.5 text-[10px] text-[var(--color-accent-contrast)]"
+				<SavedViewsMenu
+					views={data.savedViews}
+					{suggestedName}
+					onapply={applyView}
+					oncreate={createView}
+					onrename={renameView}
+					ondelete={deleteView}
+				/>
+
+				<label class="inline-flex items-center">
+					<span class="sr-only">Sort transactions</span>
+					<select
+						value={sortValue}
+						onchange={(event) =>
+							applyFilters({
+								sort: (event.currentTarget as HTMLSelectElement).value as Filters['sort']
+							})}
+						class="select h-8 w-auto text-[11px]"
+						data-testid="sort-select"
 					>
-						{filterCount}
-					</span>
+						{#each SORT_OPTIONS as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
+		</div>
+
+		<div class="mt-1.5 flex items-center gap-2">
+			<div class="relative min-w-0 max-w-md flex-1">
+				<label for="txn-search" class="sr-only">Search transactions</label>
+				<Search
+					class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--color-subtle)]"
+					aria-hidden="true"
+				/>
+				<input
+					id="txn-search"
+					type="search"
+					value={search}
+					oninput={onSearchInput}
+					placeholder="Search description, payee, account…"
+					class="h-8 w-full border border-[var(--color-line)] bg-[var(--color-panel)] pl-8 pr-16 text-[11.5px] text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
+					autocomplete="off"
+					data-testid="search-input"
+				/>
+				{#if search}
+					<button
+						type="button"
+						class="absolute right-9 top-1/2 grid size-5 -translate-y-1/2 place-items-center text-[var(--color-muted)] hover:text-[var(--color-text)]"
+						aria-label="Clear search"
+						onclick={clearSearch}
+						data-testid="clear-search"
+					>
+						<X class="size-3" aria-hidden="true" />
+					</button>
 				{/if}
-			</button>
-
-			<SavedViewsMenu
-				views={data.savedViews}
-				{suggestedName}
-				onapply={applyView}
-				oncreate={createView}
-				onrename={renameView}
-				ondelete={deleteView}
-			/>
-
-			<label class="inline-flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
-				<span class="sr-only">Sort transactions</span>
-				<select
-					value={sortValue}
-					onchange={(event) =>
-						applyFilters({
-							sort: (event.currentTarget as HTMLSelectElement).value as Filters['sort']
-						})}
-					class="h-10 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2 text-xs text-[var(--color-text)]"
-					data-testid="sort-select"
+				<kbd
+					class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--color-subtle)]"
 				>
-					{#each SORT_OPTIONS as option (option.value)}
-						<option value={option.value}>{option.label}</option>
-					{/each}
-				</select>
-			</label>
-		</div>
-	</div>
+					<span class="kbd">/</span>
+				</kbd>
+			</div>
 
-	<div
-		class="flex min-h-7 items-center gap-3 overflow-hidden text-[11px] text-[var(--color-muted)]"
-	>
-		<span class="shrink-0" aria-live="polite">
-			{#if data.page}
-				<strong class="font-semibold text-[var(--color-text)]" data-testid="result-total">
-					{data.page.total.toLocaleString('en-US')}
-				</strong>
-				{data.page.total === 1 ? 'transaction' : 'transactions'} · sorted by
-				{sortLabel(sortValue)}
-			{:else}
-				Transaction list unavailable
+			<div class="hidden items-baseline gap-1 text-[10.5px] text-[var(--color-muted)] sm:flex">
+				<span
+					data-testid="result-total"
+					class="amount text-[12px] font-semibold text-[var(--color-text)]"
+				>
+					{data.page ? data.page.total.toLocaleString('en-US') : '—'}
+				</span>
+				<span>{data.page?.total === 1 ? 'entry' : 'entries'}</span>
+				<span class="text-[var(--color-subtle)]">·</span>
+				<span class="truncate">{sortLabel(sortValue)}</span>
+			</div>
+
+			{#if filtering}
+				<span
+					class="inline-flex shrink-0 items-center gap-1 text-[10px] text-[var(--color-accent)]"
+					aria-live="polite"
+				>
+					<span class="size-1 animate-pulse rounded-full bg-current"></span>
+					Updating
+				</span>
 			{/if}
-		</span>
-		<div class="min-w-0 flex-1">
-			<FilterChips {chips} onremove={(chip) => applyFilters(chip.patch)} onclear={clearAll} />
 		</div>
-		{#if filtering}
-			<span
-				class="inline-flex shrink-0 items-center gap-1 text-[var(--color-accent)]"
-				aria-live="polite"
-			>
-				<span class="size-1.5 animate-pulse rounded-full bg-current"></span>
-				Updating…
-			</span>
-		{/if}
+
+		<div class="mt-1 flex h-[22px] items-center gap-2">
+			<div class="min-w-0 flex-1">
+				<FilterChips {chips} onremove={(chip) => applyFilters(chip.patch)} onclear={clearAll} />
+			</div>
+			{#if !data.page}
+				<span class="text-[10px] text-[var(--color-danger)]">List unavailable</span>
+			{/if}
+		</div>
 	</div>
 
-	<div class="flex items-start gap-5">
+	<div class="flex min-h-0 flex-1 gap-1.5 p-1.5">
 		<FilterSheet
 			variant="inline"
 			open={filterOpen}
@@ -449,65 +465,49 @@
 			onclose={() => (filterOpen = false)}
 		/>
 
-		<div class="min-w-0 flex-1">
+		<div class="flex min-w-0 flex-1 flex-col">
 			{#if data.error}
-				<ErrorPanel
-					title="The transaction list could not be loaded"
-					message={data.error.message}
-					status={data.error.status}
-					onretry={() => void invalidateAll()}
-				>
-					{#snippet actions()}
-						{#if hasActiveFilters(data.filters)}
-							<button
-								type="button"
-								class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
-								onclick={clearAll}
-							>
-								Clear filters
-							</button>
-						{/if}
-						<a
-							href={resolve('/transactions')}
-							class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
-						>
-							Open unfiltered list
-						</a>
-					{/snippet}
-				</ErrorPanel>
+				<div class="p-2">
+					<ErrorPanel
+						title="The register could not be loaded"
+						message={data.error.message}
+						status={data.error.status}
+						onretry={() => void invalidateAll()}
+					>
+						{#snippet actions()}
+							{#if hasActiveFilters(data.filters)}
+								<button type="button" class="btn" onclick={clearAll}>Clear filters</button>
+							{/if}
+							<a href={resolve('/transactions')} class="btn">Open unfiltered register</a>
+						{/snippet}
+					</ErrorPanel>
+				</div>
 			{:else if !data.page}
-				<div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)]">
-					<LoadingSkeleton rows={8} />
+				<div class="min-h-0 flex-1 border border-[var(--color-line)] bg-[var(--color-panel)]">
+					<LoadingSkeleton rows={10} />
 				</div>
 			{:else if items.length === 0}
-				<EmptyState
-					title={hasActiveFilters(data.filters)
-						? 'No transactions match these filters'
-						: 'The journal is empty'}
-					description={hasActiveFilters(data.filters)
-						? 'Try a broader date range, remove an account filter, or clear the search. Filters live in the URL, so you can also go back.'
-						: 'Add transactions to the journal, then the sync will index them here automatically.'}
-				>
-					{#snippet actions()}
-						{#if hasActiveFilters(data.filters)}
-							<button
-								type="button"
-								class="rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent-contrast)]"
-								onclick={clearAll}
-							>
-								Clear all filters
-							</button>
-						{/if}
-						<a
-							href={resolve('/accounts')}
-							class="rounded-lg border border-[var(--color-line-strong)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-panel-raised)]"
-						>
-							Browse accounts
-						</a>
-					{/snippet}
-				</EmptyState>
+				<div class="p-2">
+					<EmptyState
+						title={hasActiveFilters(data.filters)
+							? 'No entries match these filters'
+							: 'The journal is empty'}
+						description={hasActiveFilters(data.filters)
+							? 'Try a broader period, remove an account constraint, or clear the search. Filters live in the URL, so Back also works.'
+							: 'Add transactions to the journal; the sync will index them here automatically.'}
+					>
+						{#snippet actions()}
+							{#if hasActiveFilters(data.filters)}
+								<button type="button" class="btn-primary" onclick={clearAll}>
+									Clear all filters
+								</button>
+							{/if}
+							<a href={resolve('/accounts')} class="btn">Browse accounts</a>
+						{/snippet}
+					</EmptyState>
+				</div>
 			{:else}
-				<div aria-busy={filtering}>
+				<div class="flex min-h-0 flex-1 flex-col" aria-busy={filtering}>
 					<TransactionTable
 						{items}
 						total={data.page.total}
@@ -526,6 +526,18 @@
 				</div>
 			{/if}
 		</div>
+
+		{#if selectedId}
+			<TransactionDrawer
+				open
+				transaction={selected}
+				error={data.selectedError}
+				{copied}
+				onclose={closeDrawer}
+				oncopy={copyLink}
+				onopenaccount={openAccount}
+			/>
+		{/if}
 	</div>
 </div>
 
@@ -540,31 +552,21 @@
 	onclose={() => (filterOpen = false)}
 />
 
-<TransactionDrawer
-	open={selectedId !== null}
-	transaction={selected}
-	error={data.selectedError}
-	{copied}
-	onclose={closeDrawer}
-	oncopy={copyLink}
-	onopenaccount={openAccount}
-/>
-
 {#if toast}
 	<div
-		class="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] px-3 py-2 text-xs shadow-[var(--shadow-panel)]"
+		class="fixed bottom-7 right-3 z-50 flex max-w-sm items-center gap-2 border border-[var(--color-line-strong)] bg-[var(--color-panel)] px-2.5 py-1.5 text-[11px] shadow-[var(--shadow-overlay)]"
 		role="status"
 		aria-live="polite"
 	>
-		<Check class="size-4 text-[var(--color-positive)]" aria-hidden="true" />
+		<Check class="size-3.5 text-[var(--color-ok)]" aria-hidden="true" />
 		<span>{toast}</span>
 		<button
 			type="button"
-			class="rounded p-0.5 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+			class="grid size-4 place-items-center text-[var(--color-muted)] hover:text-[var(--color-text)]"
 			aria-label="Dismiss notification"
 			onclick={() => (toast = null)}
 		>
-			<X class="size-3.5" aria-hidden="true" />
+			<X class="size-3" aria-hidden="true" />
 		</button>
 	</div>
 {/if}

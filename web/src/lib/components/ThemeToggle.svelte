@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Moon, Sun } from 'lucide-svelte';
-	import { applyTheme, readStoredTheme, resolveTheme, type ThemeChoice } from '$lib/theme';
+	import { applyTheme, readStoredTheme, resolveTheme } from '$lib/theme';
 
-	let choice = $state<ThemeChoice>('system');
+	let choice = $state<'system' | 'light' | 'dark'>('system');
 	let resolved = $state<'light' | 'dark'>('light');
 
 	$effect(() => {
@@ -18,7 +18,7 @@
 	});
 
 	function toggle() {
-		const next: ThemeChoice = resolved === 'dark' ? 'light' : 'dark';
+		const next = resolved === 'dark' ? 'light' : 'dark';
 		choice = next;
 		resolved = applyTheme(next);
 	}
@@ -26,7 +26,7 @@
 
 <button
 	type="button"
-	class="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+	class="icon-btn"
 	aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
 	title={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
 	onclick={toggle}

@@ -4,7 +4,7 @@ import { afterEach, vi } from 'vitest';
 
 afterEach(() => cleanup());
 
-if (!('matchMedia' in window)) {
+if (typeof window.matchMedia !== 'function') {
 	Object.defineProperty(window, 'matchMedia', {
 		writable: true,
 		value: vi.fn().mockImplementation((query: string) => ({

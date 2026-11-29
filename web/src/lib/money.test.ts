@@ -3,9 +3,12 @@ import type { Transaction } from '@hledger-web/contracts';
 import {
 	amountTone,
 	compareDecimalMagnitude,
+	decimalShare,
 	formatMoney,
 	formatSignedMoney,
-	primaryAmount
+	primaryAmount,
+	sumAmounts,
+	sumByCommodity
 } from './money.js';
 
 describe('money formatting', () => {
@@ -13,6 +16,12 @@ describe('money formatting', () => {
 		expect(formatMoney('1234.5678', '$')).toBe('$1234.5678');
 		expect(formatMoney('-0.10', 'EUR')).toBe('-0.10 EUR');
 		expect(formatMoney('0.30000000000000004', '')).toBe('0.30000000000000004');
+	});
+
+	it('groups thousands only when asked for display', () => {
+		expect(formatMoney('1234567.8912', '$', { group: true })).toBe('$1,234,567.8912');
+		expect(formatSignedMoney('-2500.00', '$', { group: true })).toBe('-$2,500.00');
+		expect(formatMoney('1234567.8912', '$')).toBe('$1234567.8912');
 	});
 
 	it('places symbol commodities before and codes after the number', () => {
@@ -75,5 +84,34 @@ describe('primaryAmount', () => {
 		} as Transaction;
 
 		expect(primaryAmount(transaction)).toEqual({ amount: '12.34', commodity: '$' });
+	});
+});
+
+describe('exact sums', () => {
+	it('adds decimals with BigInt and keeps the widest scale', () => {
+		expect(sumAmounts(['0.10', '0.20'])).toBe('0.30');
+		expect(sumAmounts(['1.5', '2.25'])).toBe('3.75');
+		expect(sumAmounts(['2500.00', '-2500.00'])).toBe('0.00');
+		expect(sumAmounts(['-12.50', '-7.50'])).toBe('-20.00');
+		expect(sumAmounts(['nope'])).toBeNull();
+	});
+
+	it('separates debits and credits per commodity', () => {
+		expect(
+			sumByCommodity([
+				{ amount: '18.50', commodity: '$' },
+				{ amount: '-18.50', commodity: '$' },
+				{ amount: '2.00', commodity: 'EUR' }
+			])
+		).toEqual([
+			{ commodity: '$', debit: '18.50', credit: '18.50' },
+			{ commodity: 'EUR', debit: '2.00', credit: '0' }
+		]);
+	});
+
+	it('computes a display ratio without floating point money math', () => {
+		expect(decimalShare('50.00', '100.00')).toBe(50);
+		expect(decimalShare('250.00', '1000.00')).toBe(25);
+		expect(decimalShare('0', '0')).toBe(0);
 	});
 });

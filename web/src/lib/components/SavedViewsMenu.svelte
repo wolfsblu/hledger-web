@@ -96,7 +96,7 @@
 <div class="relative" bind:this={root}>
 	<button
 		type="button"
-		class="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+		class="btn h-8"
 		aria-expanded={menuOpen}
 		onclick={() => (menuOpen = !menuOpen)}
 		data-testid="saved-views-button"
@@ -104,7 +104,7 @@
 		<Save class="size-3.5" aria-hidden="true" />
 		Saved views
 		{#if views.length > 0}
-			<span class="rounded-full bg-[var(--color-panel-raised)] px-1.5 text-[10px]">
+			<span class="border border-[var(--color-line)] px-1 text-[9.5px]">
 				{views.length}
 			</span>
 		{/if}
@@ -112,7 +112,7 @@
 
 	{#if menuOpen}
 		<div
-			class="absolute left-1/2 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] p-2 shadow-[var(--shadow-panel)] sm:left-auto sm:right-0 sm:translate-x-0"
+			class="absolute left-1/2 z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 border border-[var(--color-line-strong)] bg-[var(--color-panel)] p-1 shadow-[var(--shadow-overlay)] sm:left-auto sm:right-0 sm:translate-x-0"
 			role="group"
 			aria-label="Saved views"
 			data-testid="saved-views-menu"

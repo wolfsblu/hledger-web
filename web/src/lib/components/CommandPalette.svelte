@@ -43,21 +43,21 @@
 	const actions = $derived<Action[]>([
 		{
 			id: 'dash',
-			label: 'Go to dashboard',
+			label: 'Go to overview',
 			group: 'Navigate',
 			hint: 'g d',
 			run: () => navigate('/')
 		},
 		{
 			id: 'txns',
-			label: 'Go to transactions',
+			label: 'Go to register',
 			group: 'Navigate',
 			hint: 'g t',
 			run: () => navigate('/transactions')
 		},
 		{
 			id: 'accounts',
-			label: 'Go to accounts',
+			label: 'Go to chart of accounts',
 			group: 'Navigate',
 			hint: 'g a',
 			run: () => navigate('/accounts')
@@ -71,7 +71,7 @@
 		},
 		{
 			id: 'search',
-			label: 'Search transactions',
+			label: 'Search the register',
 			group: 'Search',
 			hint: '/',
 			run: () => {
@@ -83,7 +83,7 @@
 			id: `view-${view.id}`,
 			label: view.name,
 			group: 'Saved views',
-			hint: 'apply filters',
+			hint: 'apply',
 			run: () => {
 				onclose();
 				const query = transactionsQuery(savedViewToFilters(view));
@@ -155,14 +155,14 @@
 <Modal
 	{open}
 	title="Command palette"
-	description="Navigate, search, and apply saved views."
+	description="Jump to a workspace, search the register, or apply a saved view."
 	{onclose}
 	position="top"
 >
-	<div class="space-y-3">
+	<div class="space-y-2.5">
 		<div class="relative">
 			<Search
-				class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-muted)]"
+				class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--color-subtle)]"
 				aria-hidden="true"
 			/>
 			<input
@@ -171,8 +171,8 @@
 				bind:value={query}
 				oninput={() => (active = 0)}
 				{onkeydown}
-				placeholder="Type a command or search for a page…"
-				class="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] py-2.5 pl-9 pr-3 text-sm text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
+				placeholder="Type a command or search for a workspace…"
+				class="h-9 w-full border border-[var(--color-line-strong)] bg-[var(--color-bg)] pl-8 pr-2 text-[12.5px] text-[var(--color-text)] placeholder:text-[var(--color-subtle)]"
 				aria-label="Command palette"
 				aria-controls="command-results"
 				aria-activedescendant={flat[active] ? `command-${flat[active]!.id}` : undefined}
@@ -183,18 +183,16 @@
 			/>
 		</div>
 
-		<div id="command-results" class="max-h-[55vh] space-y-3 overflow-y-auto" role="listbox">
+		<div id="command-results" class="max-h-[55vh] space-y-2 overflow-y-auto" role="listbox">
 			{#if flat.length === 0}
-				<p class="px-2 py-6 text-center text-sm text-[var(--color-muted)]">No matching actions.</p>
+				<p class="px-2 py-6 text-center text-[12px] text-[var(--color-muted)]">
+					No matching actions.
+				</p>
 			{/if}
 			{#each groups as [group, groupActions] (group)}
 				<div>
-					<p
-						class="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-subtle)]"
-					>
-						{group}
-					</p>
-					<div class="space-y-0.5">
+					<p class="section-label px-1.5 pb-1">{group}</p>
+					<div class="space-y-px">
 						{#each groupActions as action (action.id)}
 							{@const index = flat.indexOf(action)}
 							<button
@@ -202,20 +200,16 @@
 								type="button"
 								role="option"
 								aria-selected={index === active}
-								class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm"
-								class:bg-[var(--color-panel-raised)]={index === active}
-								class:text-[var(--color-text)]={index === active}
-								class:text-[var(--color-muted)]={index !== active}
+								class="flex h-8 w-full items-center justify-between gap-3 px-2 text-left text-[12px] {index ===
+								active
+									? 'bg-[var(--color-accent-soft)] text-[var(--color-text)] shadow-[inset_2px_0_0_var(--color-accent)]'
+									: 'text-[var(--color-muted)]'}"
 								onmouseenter={() => (active = index)}
 								onclick={() => run(action)}
 							>
 								<span class="truncate">{action.label}</span>
 								{#if action.hint}
-									<kbd
-										class="shrink-0 rounded border border-[var(--color-line)] bg-[var(--color-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-subtle)]"
-									>
-										{action.hint}
-									</kbd>
+									<kbd class="kbd shrink-0">{action.hint}</kbd>
 								{/if}
 							</button>
 						{/each}
@@ -225,9 +219,9 @@
 		</div>
 
 		<p
-			class="flex items-center gap-2 border-t border-[var(--color-line)] pt-3 text-[11px] text-[var(--color-subtle)]"
+			class="flex items-center gap-2 border-t border-[var(--color-line)] pt-2 text-[10.5px] text-[var(--color-subtle)]"
 		>
-			<CornerDownLeft class="size-3.5" aria-hidden="true" />
+			<CornerDownLeft class="size-3" aria-hidden="true" />
 			Enter to run · ↑ ↓ to move · Esc to close
 		</p>
 	</div>

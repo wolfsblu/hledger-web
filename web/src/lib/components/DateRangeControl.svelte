@@ -53,12 +53,15 @@
 	}
 
 	const label = $derived(formatDateRange(filters.from, filters.to));
+	const active = $derived(Boolean(filters.from || filters.to));
 </script>
 
 <div class="relative" bind:this={root}>
 	<button
 		type="button"
-		class="inline-flex h-9 max-w-[18rem] items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] px-2.5 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+		class="inline-flex h-[30px] max-w-[15rem] items-center gap-1.5 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition {active
+			? 'border-[var(--color-accent-line)] bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
+			: 'border-transparent text-[var(--color-muted)] hover:border-[var(--color-line)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]'}"
 		aria-expanded={open}
 		aria-haspopup="dialog"
 		onclick={() => (open = !open)}
@@ -70,15 +73,16 @@
 
 	{#if open}
 		<div
-			class="absolute left-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--color-line)] bg-[var(--color-panel)] p-3 shadow-[var(--shadow-panel)] sm:left-auto sm:right-0"
+			class="absolute right-0 z-40 mt-1.5 w-[19rem] max-w-[calc(100vw-1.5rem)] border border-[var(--color-line-strong)] bg-[var(--color-panel)] p-2 shadow-[var(--shadow-overlay)]"
 			role="dialog"
 			aria-label="Date range"
 		>
-			<div class="grid grid-cols-2 gap-1">
+			<p class="section-label px-1.5 pb-1">Presets</p>
+			<div class="grid grid-cols-2 gap-0.5">
 				{#each DATE_PRESETS as preset (preset.value)}
 					<button
 						type="button"
-						class="rounded-lg px-2 py-1.5 text-left text-xs font-medium text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+						class="h-7 rounded-[2px] px-1.5 text-left text-[11px] font-medium text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 						onclick={() => applyPreset(preset.value)}
 					>
 						{preset.label}
@@ -86,40 +90,26 @@
 				{/each}
 			</div>
 
-			<div class="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--color-line)] pt-3">
-				<label class="block text-[11px] font-medium text-[var(--color-muted)]">
+			<div class="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--color-line)] pt-2">
+				<label class="field-label">
 					From
-					<input
-						type="date"
-						bind:value={draftFrom}
-						class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
-					/>
+					<input type="date" bind:value={draftFrom} class="input mt-1" />
 				</label>
-				<label class="block text-[11px] font-medium text-[var(--color-muted)]">
+				<label class="field-label">
 					To
-					<input
-						type="date"
-						bind:value={draftTo}
-						class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
-					/>
+					<input type="date" bind:value={draftTo} class="input mt-1" />
 				</label>
 			</div>
 
-			<div class="mt-3 flex items-center justify-between gap-2">
-				<button
-					type="button"
-					class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
-					onclick={clear}
-				>
-					<X class="size-3.5" aria-hidden="true" />
+			<div
+				class="mt-2 flex items-center justify-between gap-2 border-t border-[var(--color-line)] pt-2"
+			>
+				<button type="button" class="btn-ghost" onclick={clear}>
+					<X class="size-3" aria-hidden="true" />
 					Clear
 				</button>
-				<button
-					type="button"
-					class="inline-flex items-center gap-1 rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent-contrast)]"
-					onclick={applyCustom}
-				>
-					<Check class="size-3.5" aria-hidden="true" />
+				<button type="button" class="btn-primary" onclick={applyCustom}>
+					<Check class="size-3" aria-hidden="true" />
 					Apply range
 				</button>
 			</div>

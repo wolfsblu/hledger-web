@@ -75,29 +75,30 @@
 {#snippet tree(node: AccountTreeNode, depth: number)}
 	<li>
 		<div
-			class="flex items-center gap-0.5 pr-1.5"
-			style={`padding-left: ${Math.min(depth, 8) * 14}px`}
+			class="flex items-center gap-0.5 pr-1"
+			style={`padding-left: ${Math.min(depth, 8) * 12}px`}
 		>
 			{#if node.children.length > 0}
 				<button
 					type="button"
-					class="grid size-5 shrink-0 place-items-center rounded text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)]"
+					class="grid size-[18px] shrink-0 place-items-center rounded-[1px] text-[var(--color-subtle)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 					aria-label={`${expanded.includes(node.name) ? 'Collapse' : 'Expand'} ${node.name}`}
 					aria-expanded={expanded.includes(node.name)}
 					onclick={() => toggle(node.name)}
 				>
 					<ChevronRight
-						class="size-3.5 transition-transform {expanded.includes(node.name) ? 'rotate-90' : ''}"
+						class="size-3 transition-transform {expanded.includes(node.name) ? 'rotate-90' : ''}"
 						aria-hidden="true"
 					/>
 				</button>
 			{:else}
-				<span class="size-5 shrink-0"></span>
+				<span class="size-[18px] shrink-0"></span>
 			{/if}
 			<button
 				type="button"
-				class="min-w-0 flex-1 truncate rounded px-1.5 py-1 text-left text-xs {value === node.name
-					? 'bg-[var(--color-accent-soft)] font-semibold text-[var(--color-text)]'
+				class="min-w-0 flex-1 truncate rounded-[1px] px-1 py-0.5 text-left text-[11.5px] {value ===
+				node.name
+					? 'bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent)]'
 					: 'text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]'}"
 				title={node.name}
 				aria-pressed={value === node.name}
@@ -107,7 +108,7 @@
 			</button>
 			{#if node.type}
 				<span
-					class="shrink-0 rounded bg-[var(--color-panel-raised)] px-1 py-0.5 font-mono text-[10px] font-semibold uppercase leading-none text-[var(--color-muted)]"
+					class="shrink-0 border border-[var(--color-line)] px-1 font-mono text-[8.5px] font-semibold leading-4 text-[var(--color-subtle)]"
 					title={node.type}
 					aria-label={node.type}
 				>
@@ -125,17 +126,17 @@
 	</li>
 {/snippet}
 
-<div class="flex h-full min-h-0 flex-col gap-2" data-testid="account-tree-picker">
+<div class="flex h-full min-h-0 flex-col gap-1.5" data-testid="account-tree-picker">
 	<div class="relative shrink-0">
 		<Search
-			class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--color-muted)]"
+			class="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-[var(--color-subtle)]"
 			aria-hidden="true"
 		/>
 		<input
 			type="search"
 			bind:value={query}
 			placeholder="Find account…"
-			class="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] py-1.5 pl-8 pr-2 text-xs text-[var(--color-text)]"
+			class="input h-[26px] pl-7 text-[11px]"
 			aria-label="Find account"
 		/>
 	</div>
@@ -143,8 +144,9 @@
 	<div class="flex shrink-0 items-center gap-1">
 		<button
 			type="button"
-			class="min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left text-xs {value === null || value === ''
-				? 'bg-[var(--color-accent-soft)] font-semibold text-[var(--color-text)]'
+			class="min-w-0 flex-1 rounded-[1px] px-1.5 py-1 text-left text-[11px] {value === null ||
+			value === ''
+				? 'bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent)]'
 				: 'text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)]'}"
 			aria-pressed={value === null || value === ''}
 			onclick={() => onselect('')}
@@ -153,36 +155,36 @@
 		</button>
 		<button
 			type="button"
-			class="grid size-7 shrink-0 place-items-center rounded-lg text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)] disabled:opacity-40"
+			class="icon-btn size-6"
 			aria-label="Collapse all accounts"
 			title="Collapse all accounts"
 			disabled={expanded.length === 0}
 			onclick={collapseAll}
 			data-testid="collapse-all-accounts"
 		>
-			<ChevronsDownUp class="size-3.5" aria-hidden="true" />
+			<ChevronsDownUp class="size-3" aria-hidden="true" />
 		</button>
 		<button
 			type="button"
-			class="grid size-7 shrink-0 place-items-center rounded-lg text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)] disabled:opacity-40"
+			class="icon-btn size-6"
 			aria-label="Expand all accounts"
 			title="Expand all accounts"
 			disabled={expandableNames.every((name) => expanded.includes(name))}
 			onclick={expandAll}
 			data-testid="expand-all-accounts"
 		>
-			<ChevronsUpDown class="size-3.5" aria-hidden="true" />
+			<ChevronsUpDown class="size-3" aria-hidden="true" />
 		</button>
 	</div>
 
 	{#if query.trim()}
-		<ul class="min-h-0 flex-1 overflow-y-auto pr-1">
+		<ul class="min-h-0 flex-1 overflow-y-auto">
 			{#each matches as option (option.name)}
-				<li style={`padding-left: ${Math.min(option.depth, 8) * 10}px`}>
+				<li style={`padding-left: ${Math.min(option.depth, 8) * 8}px`}>
 					<button
 						type="button"
-						class="w-full truncate rounded px-2 py-1 text-left text-xs {value === option.name
-							? 'bg-[var(--color-accent-soft)] font-semibold text-[var(--color-text)]'
+						class="w-full truncate px-1.5 py-1 text-left text-[11px] {value === option.name
+							? 'bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent)]'
 							: 'text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]'}"
 						title={option.name}
 						aria-pressed={value === option.name}
@@ -193,11 +195,11 @@
 				</li>
 			{/each}
 			{#if matches.length === 0}
-				<li class="px-2 py-3 text-xs text-[var(--color-muted)]">No account matches.</li>
+				<li class="px-2 py-3 text-[11px] text-[var(--color-muted)]">No account matches.</li>
 			{/if}
 		</ul>
 	{:else}
-		<ul class="min-h-0 flex-1 overflow-y-auto pr-1">
+		<ul class="min-h-0 flex-1 overflow-y-auto">
 			{#each nodes as node (node.name)}
 				{@render tree(node, 0)}
 			{/each}

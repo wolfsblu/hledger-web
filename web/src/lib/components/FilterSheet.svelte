@@ -126,24 +126,22 @@
 </script>
 
 {#snippet body()}
-	<div class="flex min-h-0 flex-1 flex-col gap-5">
+	<div class="flex min-h-0 flex-1 flex-col gap-4">
 		<section class="shrink-0">
-			<h3 class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-subtle)]">
-				Date
-			</h3>
-			<div class="mt-2 flex flex-wrap gap-1">
+			<h3 class="section-label">Period</h3>
+			<div class="mt-1.5 grid grid-cols-2 gap-px bg-[var(--color-line)]">
 				{#each DATE_PRESETS as preset (preset.value)}
 					<button
 						type="button"
-						class="rounded-full border border-[var(--color-line)] px-2.5 py-1 text-[11px] text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
+						class="bg-[var(--color-panel)] px-1.5 py-1 text-left text-[10.5px] text-[var(--color-muted)] hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
 						onclick={() => applyPreset(preset.value)}
 					>
 						{preset.label}
 					</button>
 				{/each}
 			</div>
-			<div class="mt-2 grid grid-cols-2 gap-2">
-				<label class="block text-[11px] font-medium text-[var(--color-muted)]">
+			<div class="mt-1.5 grid grid-cols-2 gap-1.5">
+				<label class="field-label">
 					From
 					<input
 						type="date"
@@ -152,10 +150,10 @@
 							from = event.currentTarget.value;
 							applyCurrent();
 						}}
-						class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
+						class="input mt-1 h-[26px] text-[11px]"
 					/>
 				</label>
-				<label class="block text-[11px] font-medium text-[var(--color-muted)]">
+				<label class="field-label">
 					To
 					<input
 						type="date"
@@ -164,54 +162,55 @@
 							to = event.currentTarget.value;
 							applyCurrent();
 						}}
-						class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
+						class="input mt-1 h-[26px] text-[11px]"
 					/>
 				</label>
 			</div>
 		</section>
 
-		<div class="grid shrink-0 gap-3 sm:grid-cols-2">
-			<label class="block text-[11px] font-medium text-[var(--color-muted)]">
-				Status
-				<select
-					value={status}
-					onchange={(event) => {
-						status = event.currentTarget.value;
-						applyCurrent();
-					}}
-					class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
-				>
-					<option value="">Any</option>
-					{#each STATUS_OPTIONS as option (option.value)}
-						<option value={option.value}>{option.label}</option>
-					{/each}
-				</select>
-			</label>
+		<section class="shrink-0">
+			<h3 class="section-label">Classification</h3>
+			<div class="mt-1.5 grid grid-cols-2 gap-1.5">
+				<label class="field-label">
+					Status
+					<select
+						value={status}
+						onchange={(event) => {
+							status = event.currentTarget.value;
+							applyCurrent();
+						}}
+						class="select mt-1 h-[26px] text-[11px]"
+					>
+						<option value="">Any</option>
+						{#each STATUS_OPTIONS as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
+				</label>
 
-			<label class="block text-[11px] font-medium text-[var(--color-muted)]">
-				Commodity
-				<select
-					value={commodity}
-					onchange={(event) => {
-						commodity = event.currentTarget.value;
-						applyCurrent();
-					}}
-					class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
-				>
-					<option value="">Any</option>
-					{#each commodities as option (option)}
-						<option value={option}>{option}</option>
-					{/each}
-				</select>
-			</label>
-		</div>
+				<label class="field-label">
+					Commodity
+					<select
+						value={commodity}
+						onchange={(event) => {
+							commodity = event.currentTarget.value;
+							applyCurrent();
+						}}
+						class="select mt-1 h-[26px] text-[11px]"
+					>
+						<option value="">Any</option>
+						{#each commodities as option (option)}
+							<option value={option}>{option}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
+		</section>
 
 		<section class="shrink-0">
-			<h3 class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-subtle)]">
-				Amount
-			</h3>
-			<div class="mt-2 grid grid-cols-2 gap-2">
-				<label class="block text-[11px] font-medium text-[var(--color-muted)]">
+			<h3 class="section-label">Amount range</h3>
+			<div class="mt-1.5 grid grid-cols-2 gap-1.5">
+				<label class="field-label">
 					Minimum
 					<input
 						type="text"
@@ -229,10 +228,10 @@
 							}
 						}}
 						placeholder="-100.00"
-						class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
+						class="input mt-1 h-[26px] text-[11px]"
 					/>
 				</label>
-				<label class="block text-[11px] font-medium text-[var(--color-muted)]">
+				<label class="field-label">
 					Maximum
 					<input
 						type="text"
@@ -250,19 +249,15 @@
 							}
 						}}
 						placeholder="100.00"
-						class="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] px-2 py-1.5 text-xs text-[var(--color-text)]"
+						class="input mt-1 h-[26px] text-[11px]"
 					/>
 				</label>
 			</div>
 		</section>
 
-		<section class="flex min-h-40 flex-1 flex-col">
-			<h3
-				class="shrink-0 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-subtle)]"
-			>
-				Account
-			</h3>
-			<div class="mt-2 min-h-0 flex-1">
+		<section class="flex min-h-36 flex-1 flex-col border-t border-[var(--color-line)] pt-3">
+			<h3 class="section-label shrink-0">Account</h3>
+			<div class="mt-1.5 min-h-0 flex-1">
 				<AccountTreePicker
 					nodes={accounts}
 					value={account}
@@ -275,20 +270,17 @@
 		</section>
 
 		{#if amountError || rangeError}
-			<p class="text-xs text-[var(--color-danger)]" role="alert">{amountError || rangeError}</p>
+			<p class="text-[10.5px] text-[var(--color-danger)]" role="alert">
+				{amountError || rangeError}
+			</p>
 		{/if}
 	</div>
 {/snippet}
 
 {#snippet footer()}
 	<div class="flex items-center justify-between gap-3">
-		<span class="text-[11px] text-[var(--color-muted)]">Changes apply instantly.</span>
-		<button
-			type="button"
-			class="inline-flex h-9 items-center rounded-lg border border-[var(--color-line-strong)] px-3 text-xs font-semibold text-[var(--color-muted)] transition hover:bg-[var(--color-panel-raised)] hover:text-[var(--color-text)]"
-			onclick={clear}
-			data-testid="filter-clear"
-		>
+		<span class="text-[10px] text-[var(--color-subtle)]">Changes apply instantly</span>
+		<button type="button" class="btn" onclick={clear} data-testid="filter-clear">
 			Clear all
 		</button>
 	</div>
@@ -296,18 +288,18 @@
 
 {#if variant === 'inline'}
 	<aside
-		class="sticky top-20 hidden h-[calc(100vh-12rem)] min-h-[26rem] w-72 shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] 2xl:flex"
+		class="sticky top-0 hidden h-[calc(100vh-12rem)] min-h-[24rem] w-[15.5rem] shrink-0 flex-col overflow-hidden border border-[var(--color-line)] bg-[var(--color-panel)] 2xl:flex"
 		style={desktopHeight ? `height: ${desktopHeight}px` : undefined}
 		aria-label="Filters"
 	>
-		<div class="shrink-0 border-b border-[var(--color-line)] px-4 py-3">
-			<h2 class="text-sm font-semibold tracking-tight">Filters</h2>
-			<p class="mt-0.5 text-[11px] text-[var(--color-muted)]">Filters update the URL.</p>
+		<div class="shrink-0 border-b border-[var(--color-line)] px-3 py-2">
+			<h2 class="text-[12px] font-semibold tracking-tight">Filters</h2>
+			<p class="text-[10px] text-[var(--color-subtle)]">URL-backed · applies instantly</p>
 		</div>
-		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-2.5">
 			{@render body()}
 		</div>
-		<div class="shrink-0 border-t border-[var(--color-line)] p-3">
+		<div class="shrink-0 border-t border-[var(--color-line)] px-2.5 py-1.5">
 			{@render footer()}
 		</div>
 	</aside>
@@ -315,7 +307,7 @@
 	<Modal
 		{open}
 		title="Filters"
-		description="Filters live in the URL."
+		description="Filters live in the URL and apply instantly."
 		variant="left"
 		bodyClass="flex flex-col"
 		{onclose}

@@ -2,6 +2,8 @@
 
 SvelteKit 3 + Svelte 5 frontend for hledger-web.
 
+![Register workbench](../screenshots/workbench-register.png)
+
 ```sh
 cp .env.example .env
 pnpm dev
@@ -12,15 +14,21 @@ Production uses `adapter-node`; Caddy routes `/api/*` to the API and everything 
 
 ## What is implemented (WI-3)
 
-- App shell: Dashboard, Transactions, Accounts, Settings, responsive sidebar, top bar with date
+- Ledger workbench shell: activity rail, title bar, persistent navigator, full-bleed register,
+  docked transaction inspector at `2xl`, and a journal status bar. See
+  [`docs/design-system.md`](../docs/design-system.md).
+- App shell: Overview, Register, Accounts, Settings, responsive navigation drawer, top bar with date
   range, sync status, theme toggle, and `Cmd/Ctrl+K` command palette.
 - Transactions: URL-owned filters (`from`, `to`, `account`, `q`, `status`, `minAmount`,
   `maxAmount`, `commodity`, `sort`, `cursor`), debounced search with structured highlights,
-  account-tree/status/amount/commodity filters, filter chips, saved views, detail drawer, deep
+  account-tree/status/amount/commodity filters, filter chips, saved views, detail inspector, deep
   links, copy link, loading/empty/error states, and keyboard shortcuts (`j`/`k`, Enter, Esc, `/`,
-  `g d`/`g t`, `?`). At `2xl` and above the filter form is a persistent left rail whose bottom
-  matches the transaction table; below that it opens as a left drawer. Filters apply immediately as
-  they change, and chips live in a reserved single-line strip so the table never jumps.
+  `g d`/`g t`, `?`). At `2xl` and above the filter form is a fixed navigator beside the register and
+  the transaction inspector docks on the right; below that they open as sheets. Filters apply
+  immediately as they change, and chips live in a reserved single-line strip so the table never
+  jumps.
+- The register uses accounting-native Debit and Credit columns. Amounts are exact decimal strings;
+  display grouping is optional and never mutates the stored value.
 - Saved views are read from and written to `/api/v1/saved-views`; mutations call `invalidateAll()`
   so the layout's saved-view list stays authoritative across refresh and journal resyncs.
 - `journal:updated` SSE events refresh the current URL with `invalidateAll()`; filters and the
@@ -32,11 +40,11 @@ Production uses `adapter-node`; Caddy routes `/api/*` to the API and everything 
 ## Virtualization
 
 The transaction table uses a fixed-height window implemented in
-`src/lib/components/TransactionTable.svelte`: date group headers are 36 px, rows are 64 px, and a
+`src/lib/components/TransactionTable.svelte`: date group headers are 26 px, rows are 42 px, and a
 prefix-offset table with binary search selects the visible slice. At 10k rows the component test
 asserts fewer than 60 transaction row elements are mounted. Rows stay fixed-height; details open in
-the drawer. Before hydration the table renders a bounded real-row fallback (all rows for one
-server page, at most 120 for larger client arrays).
+the docked inspector or the sheet. Before hydration the table renders a bounded real-row fallback
+(all rows for one server page, at most 120 for larger client arrays).
 
 TanStack Virtual was evaluated. A fixed-row window was chosen instead because the two row heights
 are known, server rendering should contain real rows, and the app avoids a store-backed virtualizer
