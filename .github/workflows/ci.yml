@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @hledger-web/web...
+      - run: pnpm --filter @hledger-web/web check
+      - run: pnpm --filter @hledger-web/web lint
+      - run: pnpm --filter @hledger-web/web test
+      - run: pnpm --filter @hledger-web/web build
+
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hledger_web_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hledger_web_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/hledger_web_test
+      NODE_ENV: test
+      APP_VERSION: 0.0.0-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install hledger
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/hledgerorg/hledger/releases/download/1.52.4/hledger-linux-x64.tar.gz \
+            | tar -xz -C "$HOME/.local/bin" hledger
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/hledger" --version
+      - run: pnpm install --frozen-lockfile --filter @hledger-web/server...
+      - run: pnpm --filter @hledger-web/server db:migrate
+      - run: pnpm --filter @hledger-web/server typecheck
+      - run: pnpm --filter @hledger-web/server lint
+      - run: pnpm --filter @hledger-web/server test
+      - run: pnpm --filter @hledger-web/server build
+
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @hledger-web/core... --filter @hledger-web/contracts...
+      - run: pnpm --filter @hledger-web/core test
+      - run: pnpm --filter @hledger-web/core typecheck
+      - run: pnpm --filter @hledger-web/contracts typecheck
