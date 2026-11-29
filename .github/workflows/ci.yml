@@ -28,7 +28,10 @@ jobs:
       - run: pnpm --filter @hledger-web/web test
       - run: pnpm --filter @hledger-web/web build
 
+  # Run after the server perf job: Chromium work on a shared runner was enough
+  # to push the 20k free-text p95 just over its 50 ms budget.
   web-e2e:
+    needs: [web, server]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
