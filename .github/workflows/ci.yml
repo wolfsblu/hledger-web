@@ -71,9 +71,10 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/hledger_web_test
       NODE_ENV: test
       APP_VERSION: 0.0.0-ci
-      # Keep the local 50 ms target documented in benchmarks/wi-2.md, but allow
-      # for scheduler spikes on shared GitHub runners (observed p95 51-64 ms).
-      SEARCH_P95_BUDGET_MS: 70
+      # Keep the local 50 ms target documented in benchmarks/wi-2.md. Shared
+      # GitHub runners produced 51-74 ms p95 on unchanged code, so CI enforces
+      # the LAN-class 100 ms ceiling instead.
+      SEARCH_P95_BUDGET_MS: 100
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
