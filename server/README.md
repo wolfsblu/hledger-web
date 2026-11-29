@@ -22,16 +22,16 @@ On Windows with Podman, `127.0.0.1` may not reach a container port. Use the Podm
 
 ## Read API (WI-1)
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /api/v1/journal/status` | Generation, last good sync, counts, last hledger error |
-| `POST /api/v1/journal/sync` | Request a manual sync (202; coalesced if one is running) |
-| `GET /api/v1/transactions` | Cursor-paginated list with date/account/text/status/amount filters |
-| `GET /api/v1/transactions/:id` | One transaction with postings |
-| `GET /api/v1/accounts` | Flat account list with hledger types |
-| `GET /api/v1/accounts/tree` | Nested tree, including synthesised parents |
-| `GET /api/v1/meta` | Payees, tags, commodities, cached hledger version |
-| `GET /api/v1/events` | SSE: `journal:status` and `journal:updated` |
+| Endpoint                       | Purpose                                                            |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `GET /api/v1/journal/status`   | Generation, last good sync, counts, last hledger error             |
+| `POST /api/v1/journal/sync`    | Request a manual sync (202; coalesced if one is running)           |
+| `GET /api/v1/transactions`     | Cursor-paginated list with date/account/text/status/amount filters |
+| `GET /api/v1/transactions/:id` | One transaction with postings                                      |
+| `GET /api/v1/accounts`         | Flat account list with hledger types                               |
+| `GET /api/v1/accounts/tree`    | Nested tree, including synthesised parents                         |
+| `GET /api/v1/meta`             | Payees, tags, commodities, cached hledger version                  |
+| `GET /api/v1/events`           | SSE: `journal:status` and `journal:updated`                        |
 
 `POST /api/v1/journal/sync` is open by default. Set `SYNC_TOKEN` to require an `X-Sync-Token`
 header until the WI-4 auth layer replaces this guard.

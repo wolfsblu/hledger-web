@@ -38,7 +38,7 @@ describeDb('journal sync performance', () => {
 		await writeFile(journalFile, makeJournal(10_000), 'utf8');
 
 		const adapter = new HledgerAdapter({ bin: 'hledger', journalFile });
-		const repository = new JournalRepository(pool);
+		const repository = new JournalRepository(pool, journalFile);
 		service = new JournalService({
 			journalFile,
 			watchDir: dir,
@@ -115,9 +115,7 @@ function makeJournal(count: number): string {
 	];
 	const start = Date.UTC(2020, 0, 1);
 	for (let index = 0; index < count; index += 1) {
-		const date = new Date(start + Math.floor((index * 86_400_000) / 5))
-			.toISOString()
-			.slice(0, 10);
+		const date = new Date(start + Math.floor((index * 86_400_000) / 5)).toISOString().slice(0, 10);
 		const merchant = merchants[index % merchants.length];
 		const category = categories[index % categories.length];
 		const amount = ((index % 37) + 1) * 3.17;

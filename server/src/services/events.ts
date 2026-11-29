@@ -46,7 +46,10 @@ export class JournalEvents {
 export interface JournalNotifyListenerOptions {
 	connectionString: string;
 	events: JournalEvents;
-	logger?: { error: (obj: unknown, message?: string) => void; info: (obj: unknown, message?: string) => void };
+	logger?: {
+		error: (obj: unknown, message?: string) => void;
+		info: (obj: unknown, message?: string) => void;
+	};
 	channel?: string;
 }
 

@@ -91,7 +91,9 @@ async function benchmark(label: string, journalFile: string): Promise<void> {
 	}
 	times.sort((a, b) => a - b);
 	const median = times[Math.floor(times.length / 2)] ?? 0;
-	const digest = createHash('sha256').update(await readFile(journalFile)).digest('hex');
+	const digest = createHash('sha256')
+		.update(await readFile(journalFile))
+		.digest('hex');
 
 	console.log(
 		JSON.stringify({
@@ -142,9 +144,7 @@ function makeJournal(count: number): string {
 	];
 	const start = Date.UTC(2020, 0, 1);
 	for (let index = 0; index < count; index += 1) {
-		const date = new Date(start + Math.floor((index * 86_400_000) / 5))
-			.toISOString()
-			.slice(0, 10);
+		const date = new Date(start + Math.floor((index * 86_400_000) / 5)).toISOString().slice(0, 10);
 		const merchant = merchants[index % merchants.length];
 		const category = categories[index % categories.length];
 		const amount = ((index % 37) + 1) * 3.17;

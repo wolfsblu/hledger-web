@@ -53,10 +53,7 @@ export function buildReadModel(
 ): ReadModel {
 	const transactionRows: TransactionInsertRow[] = [];
 	const postingRows: PostingInsertRow[] = [];
-	const seenAccounts = new Map<
-		string,
-		{ firstSeen: string | null; lastSeen: string | null }
-	>();
+	const seenAccounts = new Map<string, { firstSeen: string | null; lastSeen: string | null }>();
 
 	for (const transaction of transactions) {
 		const accounts = [...new Set(transaction.postings.map((posting) => posting.account))];

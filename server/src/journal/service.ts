@@ -3,15 +3,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import chokidar, { type FSWatcher } from 'chokidar';
 import type { Pool, PoolClient } from 'pg';
-import type {
-	JournalHealth,
-	JournalStatus,
-	JournalSyncState
-} from '@hledger-web/contracts';
-import {
-	parseAccountsWithTypes,
-	type AccountTypeEntry
-} from '@hledger-web/core';
+import type { JournalHealth, JournalStatus, JournalSyncState } from '@hledger-web/contracts';
+import { parseAccountsWithTypes, type AccountTypeEntry } from '@hledger-web/core';
 import type { HledgerAdapter } from '../hledger/adapter.js';
 import { describeJournalError } from '../hledger/errors.js';
 import type { HledgerInfo } from '../hledger/info.js';
@@ -151,7 +144,10 @@ export class JournalService {
 	 * Fire-and-forget trigger used by the HTTP endpoint and the watcher. A
 	 * request during a running sync is coalesced into one follow-up run.
 	 */
-	requestSync(reason: string, options: { force?: boolean } = {}): {
+	requestSync(
+		reason: string,
+		options: { force?: boolean } = {}
+	): {
 		accepted: boolean;
 		coalesced: boolean;
 	} {
@@ -167,10 +163,7 @@ export class JournalService {
 	}
 
 	/** Await a sync. Used by tests and the startup path. */
-	async syncNow(
-		reason = 'manual',
-		options: { force?: boolean } = {}
-	): Promise<SyncResult> {
+	async syncNow(reason = 'manual', options: { force?: boolean } = {}): Promise<SyncResult> {
 		this.#lastReason = reason;
 		if (this.#running) {
 			this.#setPending(reason, options.force ?? true);
@@ -414,10 +407,7 @@ export class JournalService {
 			});
 
 			try {
-				await client.query('select pg_notify($1, $2)', [
-					'journal_updated',
-					String(generation)
-				]);
+				await client.query('select pg_notify($1, $2)', ['journal_updated', String(generation)]);
 			} catch (error) {
 				this.#logger.warn({ err: error }, 'failed to publish journal_updated notification');
 			}
@@ -459,7 +449,10 @@ export class JournalService {
 			const details = describeJournalError(error);
 			const durationMs = Math.round(performance.now() - started);
 			this.#lastSkipped = null;
-			this.#logger.error({ err: error, file: details.file, line: details.line }, 'journal sync failed');
+			this.#logger.error(
+				{ err: error, file: details.file, line: details.line },
+				'journal sync failed'
+			);
 			await this.#repository
 				.recordSyncError({
 					path: this.#journalFile,
@@ -536,8 +529,7 @@ export class JournalService {
 		if (csvResult.status === 'rejected') throw csvResult.reason;
 		if (accountsResult.status === 'rejected') throw accountsResult.reason;
 
-		const discovered =
-			filesResult.value.length > 0 ? filesResult.value : [this.#journalFile];
+		const discovered = filesResult.value.length > 0 ? filesResult.value : [this.#journalFile];
 		const paths = uniquePaths([this.#journalFile, ...discovered]);
 		for (const path of paths) assertAllowedPath(path);
 

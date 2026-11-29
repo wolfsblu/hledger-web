@@ -40,7 +40,10 @@ export const journalState = pgTable('journal_state', {
 	hash: text('hash'),
 	generation: bigint('generation', { mode: 'number' }).notNull().default(0),
 	fileCount: integer('file_count').notNull().default(0),
-	files: jsonb('files').$type<JournalFileState[]>().notNull().default(sql`'[]'::jsonb`),
+	files: jsonb('files')
+		.$type<JournalFileState[]>()
+		.notNull()
+		.default(sql`'[]'::jsonb`),
 	transactionCount: integer('transaction_count').notNull().default(0),
 	postingCount: integer('posting_count').notNull().default(0),
 	accountCount: integer('account_count').notNull().default(0),
@@ -74,7 +77,10 @@ export const transactions = pgTable(
 		sourceStart: integer('source_start'),
 		sourceEnd: integer('source_end'),
 		importBatchId: uuid('import_batch_id'),
-		tags: jsonb('tags').$type<TagPair[]>().notNull().default(sql`'[]'::jsonb`),
+		tags: jsonb('tags')
+			.$type<TagPair[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
 		searchText: text('search_text').notNull().default(''),
 		search: tsvector('search').generatedAlwaysAs(
 			sql`to_tsvector('simple', coalesce("search_text", ''))`

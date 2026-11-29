@@ -44,10 +44,7 @@ describe('parsePrintCsv', () => {
 	it('parses multi-commodity transactions and decimal commas exactly', () => {
 		const transactions = parsePrintCsv(fixture('multi-commodity.csv'));
 		expect(transactions).toHaveLength(2);
-		expect(transactions[0]!.postings.map((posting) => posting.commodity)).toEqual([
-			'AAPL',
-			'$'
-		]);
+		expect(transactions[0]!.postings.map((posting) => posting.commodity)).toEqual(['AAPL', '$']);
 		expect(transactions[1]!.postings[0]).toMatchObject({
 			quantity: '1234.56',
 			commodity: 'EUR',

@@ -78,7 +78,7 @@ describeDb('JournalService integration', () => {
 		dataDir = join(dir, 'data');
 		journalFile = join(dir, 'main.ledger');
 		await writeFile(journalFile, JOURNAL, 'utf8');
-		repository = new JournalRepository(pool);
+		repository = new JournalRepository(pool, journalFile);
 		adapter = new HledgerAdapter({ bin: 'hledger', journalFile });
 	});
 
@@ -89,11 +89,13 @@ describeDb('JournalService integration', () => {
 		await rm(dir, { recursive: true, force: true });
 	});
 
-	function makeService(options: {
-		watch?: boolean;
-		enrichment?: boolean;
-		hledger?: HledgerAdapter;
-	} = {}): JournalService {
+	function makeService(
+		options: {
+			watch?: boolean;
+			enrichment?: boolean;
+			hledger?: HledgerAdapter;
+		} = {}
+	): JournalService {
 		const hledger = options.hledger ?? adapter;
 		return new JournalService({
 			journalFile,
@@ -322,17 +324,13 @@ describeDb('JournalService integration', () => {
 		service = makeService();
 		const holder = await pool.connect();
 		try {
-			await holder.query('select pg_try_advisory_lock(hashtext($1))', [
-				'hledger-web:journal-sync'
-			]);
+			await holder.query('select pg_try_advisory_lock(hashtext($1))', ['hledger-web:journal-sync']);
 			const result = await service.syncNow('test', { force: true });
 			expect(result.ok).toBe(true);
 			expect(result.skipped).toBe('locked');
 			expect(result.generation).toBeNull();
 		} finally {
-			await holder.query('select pg_advisory_unlock(hashtext($1))', [
-				'hledger-web:journal-sync'
-			]);
+			await holder.query('select pg_advisory_unlock(hashtext($1))', ['hledger-web:journal-sync']);
 			holder.release();
 		}
 
