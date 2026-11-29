@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { JournalHealth } from './journal.js';
+
+export * from './journal.js';
 
 export const HealthState = z.enum(['ok', 'degraded', 'error']);
 export type HealthState = z.infer<typeof HealthState>;
@@ -19,7 +22,8 @@ export const HealthResponse = z.object({
 		database: ComponentHealth,
 		hledger: ComponentHealth,
 		journal: ComponentHealth
-	})
+	}),
+	journalState: JournalHealth.optional()
 });
 export type HealthResponse = z.infer<typeof HealthResponse>;
 

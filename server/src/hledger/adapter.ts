@@ -53,6 +53,27 @@ export class HledgerAdapter {
 		await this.run(['check']);
 	}
 
+	/** All journal files, including `include`d files, in hledger's order. */
+	async files(): Promise<string[]> {
+		const { stdout } = await this.run(['files']);
+		return stdout
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.filter((line) => line !== '');
+	}
+
+	/** Primary index: one CSV row per posting commodity. */
+	async printCsv(): Promise<string> {
+		const { stdout } = await this.run(['print', '-O', 'csv']);
+		return stdout;
+	}
+
+	/** Account names with hledger's inferred/declared type (`A/L/E/R/X/C`). */
+	async accountsWithTypes(): Promise<string> {
+		const { stdout } = await this.run(['accounts', '--types']);
+		return stdout;
+	}
+
 	async printJson(): Promise<unknown> {
 		const { stdout } = await this.run(['print', '-O', 'json']);
 		if (stdout.trim() === '') return [];

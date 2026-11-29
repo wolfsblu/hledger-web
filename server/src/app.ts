@@ -8,15 +8,32 @@ import Fastify, {
 import helmet from '@fastify/helmet';
 import type { AppConfig } from './config.js';
 import type { HealthService } from './services/health.js';
+import type { JournalService } from './journal/service.js';
+import type { JournalRepository } from './db/repository.js';
+import type { JournalEvents } from './services/events.js';
+import type { HledgerInfo } from './hledger/info.js';
+import { registerJournalRoutes } from './routes/journal.js';
+import { registerTransactionRoutes } from './routes/transactions.js';
+import { registerAccountRoutes } from './routes/accounts.js';
+import { registerMetaRoutes } from './routes/meta.js';
+import { registerEventRoutes } from './routes/events.js';
 
 export interface AppDependencies {
 	config: AppConfig;
 	health: HealthService;
+	journal?: JournalService | null;
+	repository?: JournalRepository | null;
+	events?: JournalEvents | null;
+	hledgerInfo?: HledgerInfo | null;
 	logger?: FastifyServerOptions['logger'];
 }
 
 export async function buildApp(dependencies: AppDependencies): Promise<FastifyInstance> {
 	const { config, health } = dependencies;
+	const journal = dependencies.journal ?? null;
+	const repository = dependencies.repository ?? null;
+	const events = dependencies.events ?? null;
+	const hledgerInfo = dependencies.hledgerInfo ?? null;
 
 	const app = Fastify({
 		logger: dependencies.logger ?? { level: config.LOG_LEVEL },
@@ -41,6 +58,12 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
 		version: config.APP_VERSION,
 		node: process.version
 	}));
+
+	registerJournalRoutes(app, config, journal);
+	registerTransactionRoutes(app, repository);
+	registerAccountRoutes(app, repository);
+	registerMetaRoutes(app, repository, hledgerInfo);
+	registerEventRoutes(app, journal, events);
 
 	app.setNotFoundHandler((request, reply) => {
 		reply.code(404).send({

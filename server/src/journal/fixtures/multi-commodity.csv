@@ -1,0 +1,5 @@
+"txnidx","date","date2","status","code","description","comment","account","amount","commodity","credit","debit","posting-status","posting-comment"
+"1","2026-01-02","","","","Multi commodity","","assets:brokerage","10","AAPL","","10","",""
+"1","2026-01-02","","","","Multi commodity","","assets:cash","-1500.00","$","1500.00","","",""
+"2","2026-01-03","","","","Decimal comma","","expenses:food","1234,56","EUR","","1234,56","",""
+"2","2026-01-03","","","","Decimal comma","","assets:cash","-1234,56","EUR","1234,56","","",""

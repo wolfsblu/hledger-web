@@ -1,0 +1,4 @@
+"txnidx","date","date2","status","code","description","comment","account","amount","commodity","credit","debit","posting-status","posting-comment"
+"1","2026-01-05","","","","Split","","expenses:food","3.00","$","","3.00","",""
+"1","2026-01-05","","","","Split","","expenses:rent","7.00","$","","7.00","",""
+"1","2026-01-05","","","","Split","","assets:cash","-10.00","$","10.00","","",""

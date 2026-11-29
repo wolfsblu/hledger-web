@@ -8,6 +8,13 @@
 			"when": 1795956760789,
 			"tag": "0000_faulty_kate_bishop",
 			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
+			"when": 1795969821578,
+			"tag": "0001_clammy_bill_hollister",
+			"breakpoints": true
 		}
 	]
 }

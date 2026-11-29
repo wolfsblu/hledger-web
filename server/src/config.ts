@@ -7,6 +7,18 @@ const EnvSchema = z.object({
 	DATABASE_URL: z.string().min(1),
 	HLEDGER_BIN: z.string().min(1).default('hledger'),
 	HLEDGER_FILE: z.string().default(''),
+	HLEDGER_WATCH_DIR: z.string().optional(),
+	HLEDGER_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(20_000),
+	JOURNAL_SYNC_DEBOUNCE_MS: z.coerce.number().int().min(0).max(60_000).default(250),
+	JOURNAL_ENRICH: z
+		.enum(['true', 'false'])
+		.default('true')
+		.transform((value) => value === 'true'),
+	JOURNAL_NOTIFY: z
+		.enum(['true', 'false'])
+		.default('true')
+		.transform((value) => value === 'true'),
+	SYNC_TOKEN: z.string().min(1).optional(),
 	HLEDGER_WEB_DATA_DIR: z.string().default('./data'),
 	PUBLIC_BASE_URL: z.string().url().default('http://localhost:5173'),
 	LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

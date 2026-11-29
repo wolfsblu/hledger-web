@@ -1,0 +1,5 @@
+"txnidx","date","date2","status","code","description","comment","account","amount","commodity","credit","debit","posting-status","posting-comment"
+"1","2026-01-04","","","","Duplicate","","expenses:food","5.00","$","","5.00","",""
+"1","2026-01-04","","","","Duplicate","","assets:cash","-5.00","$","5.00","","",""
+"2","2026-01-04","","","","Duplicate","","expenses:food","5.00","$","","5.00","",""
+"2","2026-01-04","","","","Duplicate","","assets:cash","-5.00","$","5.00","","",""
