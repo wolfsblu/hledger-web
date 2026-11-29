@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Install on the VPS as /usr/local/bin/hledger-web-backup (mode 0755).
+# The `nas` rclone remote must be configured for root and point at the Synology.
+DATE=$(date +%Y-%m-%d_%H%M%S)
+JOURNAL_DIR=/srv/hledger-web/journal
+JOURNAL_DEST="nas:/documents/ledger/backups/hledger-web/${DATE}"
+DB_DEST="nas:/backup/Postgres/hledger_web"
+DB_DUMP=$(mktemp /var/tmp/hledger-web-pg.XXXXXX.dump)
+trap 'rm -f "$DB_DUMP"' EXIT
+
+echo "Backing up journal to ${JOURNAL_DEST}"
+# The Synology SFTP endpoint has no md5sum, so rclone's checksum option cannot be used.
+rclone copy "$JOURNAL_DIR" "$JOURNAL_DEST" --ignore-checksum --transfers 4 --stats 0
+
+echo "Dumping hledger_web database"
+podman exec systemd-postgres pg_dump -U postgres -Fc hledger_web > "$DB_DUMP"
+
+echo "Uploading database dump to ${DB_DEST}"
+rclone copyto "$DB_DUMP" "${DB_DEST}/hledger_web-${DATE}.dump" --ignore-checksum --stats 0
+
+# Database dumps have current mtimes, so this retention is safe.
+rclone delete "$DB_DEST" --min-age 90d --stats 0 || true
+
+echo "Backup complete: ${DATE}"
